@@ -1,12 +1,8 @@
-// Address of the voice backend.
-// - In production (Vercel / GitHub Pages): the Cloudflare Worker URL (see worker/README.md),
-//   e.g. "https://cv-joseph-voice.ton-pseudo.workers.dev".
-// - Locally with `npm run dev`: leave empty to use the built-in Node server (/api).
-// Can also be set at build time with the VITE_VOICE_API_URL environment variable.
-const WORKER_URL = 'https://cv-joseph-voice.cv-joseph-voice-worker.workers.dev';
-
+// Address of the voice backend. Default "/api" works everywhere:
+// - On Vercel, vercel.json forwards /api/* to the Cloudflare Worker (worker/), so the
+//   browser only ever talks to the site's own domain (no network filter can block it).
+// - Locally with `npm run dev`, server.ts serves /api itself.
+// Can be overridden at build time with the VITE_VOICE_API_URL environment variable.
 export const VOICE_API_BASE: string = (
-  (import.meta.env.VITE_VOICE_API_URL as string | undefined) ||
-  WORKER_URL ||
-  '/api'
+  (import.meta.env.VITE_VOICE_API_URL as string | undefined) || '/api'
 ).replace(/\/+$/, '');

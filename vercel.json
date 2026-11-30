@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://cv-joseph-voice.cv-joseph-voice-worker.workers.dev/:path*"
+    }
+  ]
+}
