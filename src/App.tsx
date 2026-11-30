@@ -13,13 +13,15 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
-  AUDIO_SECTIONS,
-  CV_PROFILE,
-  EDUCATION,
-  EXPERIENCES,
-  LANGUAGES_LIST,
-  SKILLS_LIST,
-  SOFTWARE_TOOLS,
+  AUDIO_SECTIONS_BY_LOCALE,
+  CV_PROFILE_BY_LOCALE,
+  EDUCATION_BY_LOCALE,
+  EXPERIENCES_BY_LOCALE,
+  LANGUAGES_BY_LOCALE,
+  SKILLS_BY_LOCALE,
+  SOFTWARE_TOOLS_BY_LOCALE,
+  UI_COPY,
+  type Locale,
   type SectionId,
 } from './data/cvData';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
@@ -28,6 +30,7 @@ import { LiveInterviewModal } from './components/LiveInterviewModal';
 const PLAYBACK_RATES = [1, 1.15, 1.25] as const;
 
 export default function App() {
+  const [locale, setLocale] = useState<Locale>('fr');
   const [playerOpen, setPlayerOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -43,17 +46,32 @@ export default function App() {
   );
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const blobCacheRef = useRef<Map<SectionId, string>>(new Map());
-  const inFlightCacheRef = useRef<Map<SectionId, Promise<string>>>(new Map());
+  const blobCacheRef = useRef<Map<string, string>>(new Map());
+  const inFlightCacheRef = useRef<Map<string, Promise<string>>>(new Map());
   const requestVersionRef = useRef(0);
   const activeIndexRef = useRef(0);
+  const localeRef = useRef<Locale>('fr');
   const rateRef = useRef<number>(PLAYBACK_RATES[0]);
 
   const playbackRate = PLAYBACK_RATES[rateIndex];
+  const profile = CV_PROFILE_BY_LOCALE[locale];
+  const experiences = EXPERIENCES_BY_LOCALE[locale];
+  const education = EDUCATION_BY_LOCALE[locale];
+  const softwareTools = SOFTWARE_TOOLS_BY_LOCALE[locale];
+  const skillsList = SKILLS_BY_LOCALE[locale];
+  const languagesList = LANGUAGES_BY_LOCALE[locale];
+  const audioSections = AUDIO_SECTIONS_BY_LOCALE[locale];
+  const ui = UI_COPY[locale];
 
   useEffect(() => {
     activeIndexRef.current = activeIndex;
   }, [activeIndex]);
+
+  useEffect(() => {
+    localeRef.current = locale;
+    document.documentElement.lang = locale;
+    document.title = UI_COPY[locale].pageTitle;
+  }, [locale]);
 
   useEffect(() => {
     rateRef.current = playbackRate;
@@ -64,12 +82,15 @@ export default function App() {
 
   // Fetch or reuse cached WAV blob URL from /api/tts (gemini-3.8-flash-tts)
   const fetchSectionAudioUrl = useCallback(
-    async (index: number): Promise<string> => {
-      const section = AUDIO_SECTIONS[index];
-      const existing = blobCacheRef.current.get(section.id);
+    async (index: number, targetLocale: Locale): Promise<string> => {
+      const sections = AUDIO_SECTIONS_BY_LOCALE[targetLocale];
+      const section = sections[index];
+      const cacheKey = `${targetLocale}:${section.id}`;
+
+      const existing = blobCacheRef.current.get(cacheKey);
       if (existing) return existing;
 
-      const inFlight = inFlightCacheRef.current.get(section.id);
+      const inFlight = inFlightCacheRef.current.get(cacheKey);
       if (inFlight) return inFlight;
 
       const promise = (async () => {
@@ -80,11 +101,15 @@ export default function App() {
             sectionId: section.id,
             text: section.speechText,
             voiceName: 'Puck',
+            lang: targetLocale,
           }),
         });
 
         if (!res.ok) {
-          let errMsg = `Erreur serveur (${res.status}) lors de la génération audio.`;
+          let errMsg =
+            targetLocale === 'en'
+              ? `Server error (${res.status}) while generating audio.`
+              : `Erreur serveur (${res.status}) lors de la génération audio.`;
           try {
             const payload = await res.json();
             if (payload?.error) errMsg = payload.error;
@@ -96,15 +121,15 @@ export default function App() {
 
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
-        blobCacheRef.current.set(section.id, url);
+        blobCacheRef.current.set(cacheKey, url);
         return url;
       })();
 
-      inFlightCacheRef.current.set(section.id, promise);
+      inFlightCacheRef.current.set(cacheKey, promise);
       try {
         return await promise;
       } finally {
-        inFlightCacheRef.current.delete(section.id);
+        inFlightCacheRef.current.delete(cacheKey);
       }
     },
     []
@@ -112,16 +137,18 @@ export default function App() {
 
   // Quietly prefetch the next chapter so "Section suivante" and auto-advance are instant
   const prefetchSection = useCallback(
-    (index: number) => {
-      if (index < 0 || index >= AUDIO_SECTIONS.length) return;
-      const section = AUDIO_SECTIONS[index];
+    (index: number, targetLocale: Locale) => {
+      const sections = AUDIO_SECTIONS_BY_LOCALE[targetLocale];
+      if (index < 0 || index >= sections.length) return;
+      const section = sections[index];
+      const cacheKey = `${targetLocale}:${section.id}`;
       if (
-        blobCacheRef.current.has(section.id) ||
-        inFlightCacheRef.current.has(section.id)
+        blobCacheRef.current.has(cacheKey) ||
+        inFlightCacheRef.current.has(cacheKey)
       ) {
         return;
       }
-      fetchSectionAudioUrl(index).catch(() => {
+      fetchSectionAudioUrl(index, targetLocale).catch(() => {
         // Silent prefetch failure; real error surfaces only if user actually plays it
       });
     },
@@ -136,11 +163,17 @@ export default function App() {
   }, []);
 
   const playSectionByIndex = useCallback(
-    async (index: number, shouldScroll = true) => {
-      if (index < 0 || index >= AUDIO_SECTIONS.length) return;
+    async (
+      index: number,
+      shouldScroll = true,
+      explicitLocale?: Locale
+    ) => {
+      const targetLocale = explicitLocale ?? localeRef.current;
+      const sections = AUDIO_SECTIONS_BY_LOCALE[targetLocale];
+      if (index < 0 || index >= sections.length) return;
 
       const version = ++requestVersionRef.current;
-      const section = AUDIO_SECTIONS[index];
+      const section = sections[index];
 
       setPlayerOpen(true);
       setActiveIndex(index);
@@ -161,7 +194,7 @@ export default function App() {
       setIsPlaying(false);
 
       try {
-        const audioUrl = await fetchSectionAudioUrl(index);
+        const audioUrl = await fetchSectionAudioUrl(index, targetLocale);
         if (requestVersionRef.current !== version) return;
 
         const el = audioRef.current;
@@ -177,8 +210,7 @@ export default function App() {
         setIsLoadingAudio(false);
         setIsPlaying(true);
 
-        // Prefetch upcoming chapter
-        prefetchSection(index + 1);
+        prefetchSection(index + 1, targetLocale);
       } catch (err) {
         if (requestVersionRef.current !== version) return;
         setIsLoadingAudio(false);
@@ -186,11 +218,37 @@ export default function App() {
         setAudioError(
           err instanceof Error
             ? err.message
-            : 'Impossible de lire cette section audio.'
+            : UI_COPY[targetLocale].player.genericAudioError
         );
       }
     },
     [fetchSectionAudioUrl, prefetchSection, scrollToSection]
+  );
+
+  const handleLocaleChange = useCallback(
+    (nextLocale: Locale) => {
+      if (nextLocale === locale) return;
+      localeRef.current = nextLocale;
+      setLocale(nextLocale);
+
+      if (playerOpen) {
+        const wasPlaying = isPlaying || isLoadingAudio;
+        if (wasPlaying) {
+          void playSectionByIndex(activeIndexRef.current, false, nextLocale);
+        } else {
+          requestVersionRef.current++;
+          if (audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.removeAttribute('src');
+            audioRef.current.load();
+          }
+          setCurrentTime(0);
+          setDuration(0);
+          setAudioError(null);
+        }
+      }
+    },
+    [isLoadingAudio, isPlaying, locale, playSectionByIndex, playerOpen]
   );
 
   const handleTogglePlay = useCallback(() => {
@@ -225,7 +283,9 @@ export default function App() {
 
   const handleSectionListenClick = useCallback(
     (sectionId: SectionId) => {
-      const idx = AUDIO_SECTIONS.findIndex((s) => s.id === sectionId);
+      const idx = AUDIO_SECTIONS_BY_LOCALE[localeRef.current].findIndex(
+        (s) => s.id === sectionId
+      );
       if (idx === -1) return;
 
       if (playerOpen && activeIndex === idx && !audioError) {
@@ -244,7 +304,8 @@ export default function App() {
   }, [playSectionByIndex]);
 
   const handleNextSection = useCallback(() => {
-    if (activeIndexRef.current < AUDIO_SECTIONS.length - 1) {
+    const total = AUDIO_SECTIONS_BY_LOCALE[localeRef.current].length;
+    if (activeIndexRef.current < total - 1) {
       void playSectionByIndex(activeIndexRef.current + 1, true);
     }
   }, [playSectionByIndex]);
@@ -269,7 +330,6 @@ export default function App() {
   }, []);
 
   const handleOpenLiveModal = useCallback(() => {
-    // Pause TTS player so audio streams never overlap
     if (audioRef.current && !audioRef.current.paused) {
       audioRef.current.pause();
       setIsPlaying(false);
@@ -306,8 +366,9 @@ export default function App() {
     };
     const onEnded = () => {
       const next = activeIndexRef.current + 1;
-      if (next < AUDIO_SECTIONS.length) {
-        void playSectionByIndex(next, true);
+      const total = AUDIO_SECTIONS_BY_LOCALE[localeRef.current].length;
+      if (next < total) {
+        void playSectionByIndex(next, true, localeRef.current);
       } else {
         setIsPlaying(false);
       }
@@ -336,11 +397,15 @@ export default function App() {
   }, [playSectionByIndex]);
 
   const activeSectionId = playerOpen
-    ? AUDIO_SECTIONS[activeIndex]?.id ?? null
+    ? audioSections[activeIndex]?.id ?? null
     : null;
 
   return (
-    <div className={`min-h-screen bg-[#FAF9F6] text-[#141413] ${playerOpen ? 'pb-24' : ''}`}>
+    <div
+      className={`min-h-screen bg-[#FAF9F6] text-[#141413] ${
+        playerOpen ? 'pb-24' : ''
+      }`}
+    >
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
       <header className="sticky top-0 z-30 border-b border-[#E4E2DC] bg-[#FAF9F6]/92 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-8 px-6 py-4">
@@ -355,10 +420,10 @@ export default function App() {
 
           {/* Zone 2: 5 concise single-line navigation links */}
           <nav
-            aria-label="Navigation principale"
+            aria-label={ui.navAriaLabel}
             className="hidden md:flex items-center gap-7 text-sm font-medium text-[#5C5B57]"
           >
-            {AUDIO_SECTIONS.map((sec) => {
+            {audioSections.map((sec) => {
               const isReadingThis = activeSectionId === sec.id;
               return (
                 <a
@@ -393,20 +458,59 @@ export default function App() {
             ) : (
               <Play className="h-3.5 w-3.5 fill-current" />
             )}
-            <span>{isPlaying ? 'Mettre en pause' : 'Écouter mon CV'}</span>
+            <span>{isPlaying ? ui.pauseShort : ui.listenCv}</span>
           </button>
         </div>
       </header>
 
       <main className="mx-auto max-w-[1200px] px-6">
-        {/* Editorial Masthead Bar (echoing Joseph's print CV) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-[#141413] pt-8 pb-3 text-xs font-medium tracking-[0.14em] text-[#5C5B57]">
-          <span className="text-[#141413]">Curriculum Vitae</span>
-          <span className="font-mono text-[#2342B8]">{CV_PROFILE.edition}</span>
-          <span>{CV_PROFILE.domain}</span>
+        {/* Editorial Masthead Bar with bilingual FR / EN switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b-[1.5px] border-[#141413] pt-7 pb-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium tracking-[0.12em] text-[#5C5B57]">
+            <span className="text-[#141413]">{ui.curriculumLabel}</span>
+            <span aria-hidden="true" className="text-[#C8C5BC]">
+              ·
+            </span>
+            <span className="font-mono text-[#2342B8]">{profile.edition}</span>
+            <span aria-hidden="true" className="hidden text-[#C8C5BC] sm:inline">
+              ·
+            </span>
+            <span className="hidden sm:inline">{profile.domain}</span>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Language / Langue"
+            className="inline-flex items-center border border-[#DCDAD2] bg-white p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => handleLocaleChange('fr')}
+              aria-pressed={locale === 'fr'}
+              className={`h-8 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                locale === 'fr'
+                  ? 'bg-[#141413] text-white'
+                  : 'text-[#5C5B57] hover:text-[#141413]'
+              }`}
+            >
+              Français
+            </button>
+            <button
+              type="button"
+              onClick={() => handleLocaleChange('en')}
+              aria-pressed={locale === 'en'}
+              className={`h-8 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                locale === 'en'
+                  ? 'bg-[#141413] text-white'
+                  : 'text-[#5C5B57] hover:text-[#141413]'
+              }`}
+            >
+              English
+            </button>
+          </div>
         </div>
 
-        {/* SECTION 01: PRÉSENTATION (HERO SPLIT) */}
+        {/* SECTION 01: PRÉSENTATION / ABOUT (HERO SPLIT) */}
         <section
           id="presentation"
           className={`py-12 lg:py-16 transition-colors duration-200 ${
@@ -420,25 +524,25 @@ export default function App() {
                 <div className="flex items-center gap-2.5 text-xs text-[#5C5B57]">
                   <span className="font-mono text-[#2342B8]">01</span>
                   <span aria-hidden="true">·</span>
-                  <span>Présentation</span>
+                  <span>{ui.heroKickerPresentation}</span>
                   <span aria-hidden="true">·</span>
-                  <span>Master 1 EFAP Paris</span>
+                  <span>{ui.heroKickerSchool}</span>
                 </div>
 
                 <h1 className="mt-4 font-serif text-[clamp(3.25rem,6vw,5.25rem)] leading-[0.96] tracking-tight text-[#141413]">
-                  <span className="block font-normal">{CV_PROFILE.firstName}</span>
+                  <span className="block font-normal">{profile.firstName}</span>
                   <span className="block italic font-semibold">
-                    {CV_PROFILE.lastName}
+                    {profile.lastName}
                     <span className="not-italic text-[#2342B8]">.</span>
                   </span>
                 </h1>
 
                 <p className="mt-7 max-w-[36ch] font-serif text-xl leading-[1.55] text-[#2A2927] sm:text-2xl">
-                  {CV_PROFILE.headlineLead}
+                  {profile.headlineLead}
                 </p>
 
                 <p className="mt-5 max-w-[54ch] text-sm leading-relaxed text-[#5C5B57] sm:text-base">
-                  {CV_PROFILE.objective}
+                  {profile.objective}
                 </p>
               </div>
 
@@ -456,11 +560,7 @@ export default function App() {
                   ) : (
                     <Play className="h-4 w-4 fill-current" />
                   )}
-                  <span>
-                    {isPlaying
-                      ? 'Mettre la lecture en pause'
-                      : 'Écouter mon CV'}
-                  </span>
+                  <span>{isPlaying ? ui.pauseReading : ui.listenCv}</span>
                 </button>
 
                 <button
@@ -469,7 +569,7 @@ export default function App() {
                   className="inline-flex h-12 items-center gap-2.5 border border-[#141413] bg-white px-5 text-sm font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Mic className="h-4 w-4" />
-                  <span>Entretien vocal en direct</span>
+                  <span>{ui.liveInterview}</span>
                 </button>
               </div>
             </div>
@@ -481,20 +581,20 @@ export default function App() {
                   <div className="flex items-baseline justify-between border-b border-[#E4E2DC] pb-4">
                     <div>
                       <h2 className="font-serif text-lg font-semibold text-[#141413]">
-                        Sommaire vocal
+                        {ui.vocalSummaryTitle}
                       </h2>
                       <p className="mt-0.5 text-xs text-[#5C5B57]">
-                        Lecture française par section · Voix naturelle
+                        {ui.vocalSummarySubtitle}
                       </p>
                     </div>
                     <span className="font-mono text-xs tabular-nums text-[#5C5B57]">
-                      5 chapitres
+                      {ui.chaptersCount}
                     </span>
                   </div>
 
                   {/* Interactive 5-section tracklist */}
                   <ol className="mt-2 divide-y divide-[#ECEAE3]">
-                    {AUDIO_SECTIONS.map((sec, idx) => {
+                    {audioSections.map((sec, idx) => {
                       const isCurrent = playerOpen && activeIndex === idx;
                       const isCurrentPlaying = isCurrent && isPlaying;
                       const isCurrentLoading = isCurrent && isLoadingAudio;
@@ -505,13 +605,17 @@ export default function App() {
                             type="button"
                             onClick={() => handleSectionListenClick(sec.id)}
                             className={`group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer ${
-                              isCurrent ? 'text-[#2342B8]' : 'text-[#141413] hover:text-[#2342B8]'
+                              isCurrent
+                                ? 'text-[#2342B8]'
+                                : 'text-[#141413] hover:text-[#2342B8]'
                             }`}
                           >
                             <div className="flex min-w-0 items-center gap-3.5">
                               <span
                                 className={`font-mono text-xs tabular-nums ${
-                                  isCurrent ? 'text-[#2342B8] font-medium' : 'text-[#5C5B57]'
+                                  isCurrent
+                                    ? 'text-[#2342B8] font-medium'
+                                    : 'text-[#5C5B57]'
                                 }`}
                               >
                                 {sec.index}
@@ -555,14 +659,14 @@ export default function App() {
 
                 {/* Bottom link to original PDF CV */}
                 <div className="mt-6 flex items-center justify-between gap-4 border-t border-[#E4E2DC] pt-4 text-xs">
-                  <span className="text-[#5C5B57]">Version imprimable</span>
+                  <span className="text-[#5C5B57]">{ui.printableVersion}</span>
                   <a
-                    href={CV_PROFILE.pdfUrl}
+                    href={profile.pdfUrl}
                     download="CV_Joseph_Achard.pdf"
                     className="inline-flex items-center gap-1.5 font-medium text-[#141413] transition-colors hover:text-[#2342B8] whitespace-nowrap shrink-0"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    Télécharger le CV (PDF)
+                    {ui.downloadPdf}
                   </a>
                 </div>
               </div>
@@ -573,55 +677,57 @@ export default function App() {
           <div className="mt-12 grid grid-cols-1 gap-4 border-y-[1.5px] border-[#141413] py-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <button
               type="button"
-              onClick={() => handleCopy(CV_PROFILE.email, 'email')}
+              onClick={() => handleCopy(profile.email, 'email')}
               className="flex items-center gap-2 text-left text-[#141413] transition-colors hover:text-[#2342B8] cursor-pointer"
-              title="Copier l'adresse e-mail"
+              title={ui.copyEmailAria}
             >
               <Mail className="h-4 w-4 shrink-0 text-[#5C5B57]" />
-              <span className="truncate">{CV_PROFILE.email}</span>
+              <span className="truncate">{profile.email}</span>
               {copiedField === 'email' && (
                 <span className="font-mono text-xs text-[#2342B8] shrink-0">
-                  Copié
+                  {ui.copied}
                 </span>
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => handleCopy(CV_PROFILE.phone, 'phone')}
+              onClick={() => handleCopy(profile.phone, 'phone')}
               className="flex items-center gap-2 text-left font-mono text-[13px] tabular-nums text-[#141413] transition-colors hover:text-[#2342B8] cursor-pointer"
-              title="Copier le numéro de téléphone"
+              title={ui.copyPhoneAria}
             >
               <Phone className="h-4 w-4 shrink-0 text-[#5C5B57]" />
-              <span>{CV_PROFILE.phone}</span>
+              <span>{profile.phone}</span>
               {copiedField === 'phone' && (
-                <span className="font-sans text-xs text-[#2342B8]">Copié</span>
+                <span className="font-sans text-xs text-[#2342B8]">
+                  {ui.copied}
+                </span>
               )}
             </button>
 
             <div className="flex items-center gap-2 text-[#5C5B57]">
               <span className="font-medium text-[#141413]">
-                {CV_PROFILE.location}
+                {profile.location}
               </span>
               <span aria-hidden="true">·</span>
-              <span>France</span>
+              <span>{profile.country}</span>
             </div>
 
             <div className="flex items-center lg:justify-end">
               <a
-                href={CV_PROFILE.pdfUrl}
+                href={profile.pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 font-medium text-[#2342B8] transition-colors hover:text-[#1A318C] whitespace-nowrap shrink-0"
               >
-                <span>Ouvrir le PDF original</span>
+                <span>{ui.openOriginalPdf}</span>
                 <ArrowUpRight className="h-4 w-4" />
               </a>
             </div>
           </div>
         </section>
 
-        {/* SECTION 02: EXPÉRIENCES */}
+        {/* SECTION 02: EXPÉRIENCES / EXPERIENCE */}
         <section
           id="experiences"
           className="border-b border-[#E4E2DC] py-16 lg:py-20"
@@ -630,11 +736,12 @@ export default function App() {
             <div>
               <p className="font-mono text-xs text-[#2342B8]">02</p>
               <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
-                Expériences
+                {ui.sectionExperiences}
               </h2>
             </div>
 
             <SectionAudioButton
+              locale={locale}
               sectionId="experiences"
               activeSectionId={activeSectionId}
               isPlaying={isPlaying}
@@ -650,7 +757,7 @@ export default function App() {
                 : ''
             }`}
           >
-            {EXPERIENCES.map((exp) => (
+            {experiences.map((exp) => (
               <article
                 key={`${exp.period}-${exp.organization}`}
                 className="grid grid-cols-1 gap-4 py-8 md:grid-cols-12 md:gap-8"
@@ -694,7 +801,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* SECTION 03: FORMATION + SAVOIR-FAIRE & LANGUES (Editorial 2-column spread) */}
+        {/* SECTION 03: FORMATION & SAVOIR-FAIRE / EDUCATION & EXPERTISE */}
         <section
           id="formation"
           className="border-b border-[#E4E2DC] py-16 lg:py-20"
@@ -703,11 +810,12 @@ export default function App() {
             <div>
               <p className="font-mono text-xs text-[#2342B8]">03</p>
               <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
-                Formation & savoir-faire
+                {ui.sectionEducationAndSkills}
               </h2>
             </div>
 
             <SectionAudioButton
+              locale={locale}
               sectionId="formation"
               activeSectionId={activeSectionId}
               isPlaying={isPlaying}
@@ -726,7 +834,7 @@ export default function App() {
             {/* Left 7 columns: Formation */}
             <div className="lg:col-span-7">
               <div className="divide-y divide-[#E4E2DC] border-t border-[#E4E2DC]">
-                {EDUCATION.map((edu) => (
+                {education.map((edu) => (
                   <article
                     key={`${edu.period}-${edu.school}`}
                     className="grid grid-cols-1 gap-3 py-7 sm:grid-cols-12 sm:gap-6"
@@ -758,14 +866,14 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right 5 columns: Savoir-faire & Langues separated by vertical editorial hairline */}
+            {/* Right 5 columns: Savoir-faire & Langues */}
             <div className="space-y-10 border-t border-[#E4E2DC] pt-8 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0">
               <div>
                 <h3 className="font-serif text-xl font-semibold text-[#141413]">
-                  Savoir-faire
+                  {ui.skillsHeading}
                 </h3>
                 <ul className="mt-4 divide-y divide-[#ECEAE3] border-y border-[#ECEAE3]">
-                  {SKILLS_LIST.map((skill) => (
+                  {skillsList.map((skill) => (
                     <li
                       key={skill}
                       className="py-3 text-sm font-medium text-[#2A2927]"
@@ -778,10 +886,10 @@ export default function App() {
 
               <div>
                 <h3 className="font-serif text-xl font-semibold text-[#141413]">
-                  Langues
+                  {ui.languagesHeading}
                 </h3>
                 <dl className="mt-4 space-y-3">
-                  {LANGUAGES_LIST.map((lang) => (
+                  {languagesList.map((lang) => (
                     <div
                       key={lang.name}
                       className="flex items-baseline justify-between gap-4 border-b border-[#ECEAE3] pb-2.5 text-sm"
@@ -800,7 +908,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* SECTION 04: LOGICIELS (Adobe Creative Cloud) */}
+        {/* SECTION 04: LOGICIELS / SOFTWARE */}
         <section
           id="logiciels"
           className="border-b border-[#E4E2DC] py-16 lg:py-20"
@@ -809,15 +917,15 @@ export default function App() {
             <div>
               <p className="font-mono text-xs text-[#2342B8]">04</p>
               <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
-                Logiciels
+                {ui.sectionSoftware}
               </h2>
               <p className="mt-2 text-sm text-[#5C5B57]">
-                Suite Adobe Creative Cloud · Identité visuelle, édition print,
-                montage vidéo et motion design.
+                {ui.softwareSubtitle}
               </p>
             </div>
 
             <SectionAudioButton
+              locale={locale}
               sectionId="logiciels"
               activeSectionId={activeSectionId}
               isPlaying={isPlaying}
@@ -831,7 +939,7 @@ export default function App() {
               activeSectionId === 'logiciels' ? 'ring-1 ring-[#2342B8]/40' : ''
             }`}
           >
-            {SOFTWARE_TOOLS.map((tool) => (
+            {softwareTools.map((tool) => (
               <article
                 key={tool.name}
                 className="flex flex-col justify-between border-r border-b border-[#E4E2DC] bg-white p-6 transition-colors hover:bg-[#F7F6F2]"
@@ -875,11 +983,12 @@ export default function App() {
             <div>
               <p className="font-mono text-xs text-[#2342B8]">05</p>
               <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
-                Contact
+                {ui.sectionContact}
               </h2>
             </div>
 
             <SectionAudioButton
+              locale={locale}
               sectionId="contact"
               activeSectionId={activeSectionId}
               isPlaying={isPlaying}
@@ -897,22 +1006,19 @@ export default function App() {
           >
             <div className="lg:col-span-7">
               <p className="font-serif text-2xl italic text-[#2342B8] sm:text-3xl">
-                {CV_PROFILE.motto}
+                {profile.motto}
               </p>
               <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-[#2A2927]">
-                Disponible pour échanger autour d’une alternance ou d’un stage
-                en communication et marketing à Paris. N’hésitez pas à m’écrire,
-                m’appeler ou poser directement vos questions lors d’un entretien
-                vocal en direct.
+                {ui.contactBody}
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <a
-                  href={`mailto:${CV_PROFILE.email}`}
+                  href={`mailto:${profile.email}`}
                   className="inline-flex h-11 items-center gap-2 bg-[#2342B8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0"
                 >
                   <Mail className="h-4 w-4" />
-                  <span>Envoyer un e-mail</span>
+                  <span>{ui.sendEmail}</span>
                 </a>
 
                 <button
@@ -921,7 +1027,7 @@ export default function App() {
                   className="inline-flex h-11 items-center gap-2 border border-[#141413] bg-white px-5 text-sm font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Mic className="h-4 w-4" />
-                  <span>Poser une question à l’oral</span>
+                  <span>{ui.askOutLoud}</span>
                 </button>
               </div>
             </div>
@@ -929,18 +1035,18 @@ export default function App() {
             <div className="space-y-4 border-t border-[#E4E2DC] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
               <div className="flex items-center justify-between gap-3 border-b border-[#ECEAE3] pb-4">
                 <div className="min-w-0">
-                  <p className="text-xs text-[#5C5B57]">E-mail</p>
+                  <p className="text-xs text-[#5C5B57]">{ui.emailLabel}</p>
                   <a
-                    href={`mailto:${CV_PROFILE.email}`}
+                    href={`mailto:${profile.email}`}
                     className="mt-0.5 block truncate text-sm font-medium text-[#141413] hover:text-[#2342B8]"
                   >
-                    {CV_PROFILE.email}
+                    {profile.email}
                   </a>
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopy(CV_PROFILE.email, 'email')}
-                  aria-label="Copier l'e-mail"
+                  onClick={() => handleCopy(profile.email, 'email')}
+                  aria-label={ui.copyEmailAria}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E2DC] text-[#5C5B57] transition-colors hover:border-[#141413] hover:text-[#141413] cursor-pointer"
                 >
                   {copiedField === 'email' ? (
@@ -953,18 +1059,18 @@ export default function App() {
 
               <div className="flex items-center justify-between gap-3 border-b border-[#ECEAE3] pb-4">
                 <div>
-                  <p className="text-xs text-[#5C5B57]">Téléphone</p>
+                  <p className="text-xs text-[#5C5B57]">{ui.phoneLabel}</p>
                   <a
-                    href={`tel:${CV_PROFILE.phoneHref}`}
+                    href={`tel:${profile.phoneHref}`}
                     className="mt-0.5 block font-mono text-sm font-medium tabular-nums text-[#141413] hover:text-[#2342B8]"
                   >
-                    {CV_PROFILE.phone}
+                    {profile.phone}
                   </a>
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopy(CV_PROFILE.phone, 'phone')}
-                  aria-label="Copier le numéro de téléphone"
+                  onClick={() => handleCopy(profile.phone, 'phone')}
+                  aria-label={ui.copyPhoneAria}
                   className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E2DC] text-[#5C5B57] transition-colors hover:border-[#141413] hover:text-[#141413] cursor-pointer"
                 >
                   {copiedField === 'phone' ? (
@@ -977,13 +1083,13 @@ export default function App() {
 
               <div className="flex items-center justify-between gap-3 pt-1">
                 <div>
-                  <p className="text-xs text-[#5C5B57]">Localisation</p>
+                  <p className="text-xs text-[#5C5B57]">{ui.locationLabel}</p>
                   <p className="mt-0.5 text-sm font-medium text-[#141413]">
-                    {CV_PROFILE.location} · Mobilité Île-de-France
+                    {profile.mobility}
                   </p>
                 </div>
                 <a
-                  href={CV_PROFILE.pdfUrl}
+                  href={profile.pdfUrl}
                   download="CV_Joseph_Achard.pdf"
                   className="inline-flex h-10 items-center gap-1.5 border border-[#E4E2DC] px-3 text-xs font-medium text-[#141413] transition-colors hover:border-[#141413] whitespace-nowrap shrink-0"
                 >
@@ -999,22 +1105,21 @@ export default function App() {
       {/* Quiet Editorial Footer */}
       <footer className="border-t border-[#E4E2DC] bg-[#FAF9F6]">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-[#5C5B57]">
-          <p>
-            © 2026 Joseph Achard · Master 1 Communication, EFAP Paris
-          </p>
+          <p>{ui.footerCopyright}</p>
           <a
             href="#presentation"
             className="font-medium text-[#141413] transition-colors hover:text-[#2342B8]"
           >
-            Haut de page
+            {ui.backToTop}
           </a>
         </div>
       </footer>
 
       {/* Docked Audio Player Bar (gemini-3.8-flash-tts) */}
       <AudioPlayerBar
+        locale={locale}
         isOpen={playerOpen}
-        sections={AUDIO_SECTIONS}
+        sections={audioSections}
         currentIndex={activeIndex}
         isPlaying={isPlaying}
         isLoading={isLoadingAudio}
@@ -1035,6 +1140,7 @@ export default function App() {
 
       {/* Real-Time Voice Conversation Modal (gemini-3.8-live) */}
       <LiveInterviewModal
+        locale={locale}
         isOpen={liveModalOpen}
         onClose={() => setLiveModalOpen(false)}
       />
@@ -1043,6 +1149,7 @@ export default function App() {
 }
 
 interface SectionAudioButtonProps {
+  locale: Locale;
   sectionId: SectionId;
   activeSectionId: SectionId | null;
   isPlaying: boolean;
@@ -1051,12 +1158,14 @@ interface SectionAudioButtonProps {
 }
 
 function SectionAudioButton({
+  locale,
   sectionId,
   activeSectionId,
   isPlaying,
   isLoading,
   onClick,
 }: SectionAudioButtonProps) {
+  const ui = UI_COPY[locale];
   const isCurrent = activeSectionId === sectionId;
   const isCurrentPlaying = isCurrent && isPlaying;
   const isCurrentLoading = isCurrent && isLoading;
@@ -1080,10 +1189,10 @@ function SectionAudioButton({
       )}
       <span>
         {isCurrentLoading
-          ? 'Chargement...'
+          ? ui.loadingAudio
           : isCurrentPlaying
-            ? 'Mettre en pause'
-            : 'Écouter cette section'}
+            ? ui.pauseShort
+            : ui.listenSection}
       </span>
     </button>
   );

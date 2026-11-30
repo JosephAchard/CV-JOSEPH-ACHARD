@@ -8,9 +8,10 @@ import {
   X,
   RotateCcw,
 } from 'lucide-react';
-import type { AudioSection } from '../data/cvData';
+import { UI_COPY, type AudioSection, type Locale } from '../data/cvData';
 
 interface AudioPlayerBarProps {
+  locale: Locale;
   isOpen: boolean;
   sections: AudioSection[];
   currentIndex: number;
@@ -37,6 +38,7 @@ function formatTime(seconds: number): string {
 }
 
 export function AudioPlayerBar({
+  locale,
   isOpen,
   sections,
   currentIndex,
@@ -56,6 +58,7 @@ export function AudioPlayerBar({
 }: AudioPlayerBarProps) {
   if (!isOpen) return null;
 
+  const copy = UI_COPY[locale].player;
   const section = sections[currentIndex] ?? sections[0];
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const hasPrev = currentIndex > 0;
@@ -63,7 +66,7 @@ export function AudioPlayerBar({
 
   return (
     <aside
-      aria-label="Lecteur audio du CV"
+      aria-label={copy.ariaLabel}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCDAD2] bg-[#FAF9F6]/96 backdrop-blur-md shadow-[0_-8px_30px_rgba(20,20,19,0.06)]"
     >
       {/* Interactive top hairline progress bar for effortless scrubbing on mobile & desktop */}
@@ -80,7 +83,7 @@ export function AudioPlayerBar({
           value={Math.min(currentTime, duration || 1)}
           onChange={(e) => onSeek(Number(e.target.value))}
           disabled={isLoading || duration <= 0}
-          aria-label="Position dans la lecture audio"
+          aria-label={copy.seekAria}
           className="absolute inset-0 -top-2 h-5 w-full cursor-pointer opacity-0 disabled:cursor-default"
         />
       </div>
@@ -110,12 +113,12 @@ export function AudioPlayerBar({
               <span aria-hidden="true">·</span>
               <span className="truncate font-sans text-[#5C5B57]">
                 {error
-                  ? 'Erreur de lecture'
+                  ? copy.errorLabel
                   : isLoading
-                    ? 'Synthèse vocale...'
+                    ? copy.synthesizing
                     : isPlaying
-                      ? 'Lecture en cours'
-                      : 'En pause'}
+                      ? copy.playing
+                      : copy.paused}
               </span>
             </div>
             <p className="truncate font-serif text-sm font-semibold text-[#141413] sm:text-base">
@@ -133,7 +136,7 @@ export function AudioPlayerBar({
               className="inline-flex h-10 items-center gap-2 border border-[#2342B8] bg-[#2342B8] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Réessayer
+              {copy.retry}
             </button>
           ) : (
             <>
@@ -141,8 +144,8 @@ export function AudioPlayerBar({
                 type="button"
                 onClick={onPrev}
                 disabled={!hasPrev}
-                aria-label="Section précédente"
-                title="Section précédente"
+                aria-label={copy.prevSection}
+                title={copy.prevSection}
                 className="inline-flex h-10 w-10 items-center justify-center text-[#141413] transition-colors hover:bg-[#ECEAE3] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer disabled:cursor-not-allowed"
               >
                 <SkipBack className="h-4 w-4" />
@@ -152,7 +155,7 @@ export function AudioPlayerBar({
                 type="button"
                 onClick={onTogglePlay}
                 disabled={isLoading}
-                aria-label={isPlaying ? 'Mettre en pause' : 'Lire la section'}
+                aria-label={isPlaying ? copy.pauseSection : copy.playSection}
                 className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center bg-[#2342B8] text-white transition-colors hover:bg-[#1A318C] disabled:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
               >
                 {isLoading ? (
@@ -168,11 +171,11 @@ export function AudioPlayerBar({
                 type="button"
                 onClick={onNext}
                 disabled={!hasNext}
-                aria-label="Section suivante"
-                title="Section suivante"
+                aria-label={copy.nextSection}
+                title={copy.nextSection}
                 className="inline-flex h-10 items-center gap-1.5 px-2.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#ECEAE3] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
               >
-                <span className="hidden md:inline">Section suivante</span>
+                <span className="hidden md:inline">{copy.nextSection}</span>
                 <SkipForward className="h-4 w-4" />
               </button>
             </>
@@ -190,8 +193,8 @@ export function AudioPlayerBar({
           <button
             type="button"
             onClick={onCycleRate}
-            aria-label={`Vitesse de lecture ${playbackRate}x`}
-            title="Changer la vitesse de lecture"
+            aria-label={`${copy.rateAria} ${playbackRate}x`}
+            title={copy.rateTitle}
             className="hidden h-8 min-w-[44px] items-center justify-center border border-[#DCDAD2] bg-white px-2 font-mono text-xs tabular-nums text-[#141413] transition-colors hover:border-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] sm:inline-flex cursor-pointer"
           >
             {playbackRate}×
@@ -200,8 +203,8 @@ export function AudioPlayerBar({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer le lecteur audio"
-            title="Fermer le lecteur"
+            aria-label={copy.closeAria}
+            title={copy.closeTitle}
             className="inline-flex h-10 w-10 items-center justify-center text-[#5C5B57] transition-colors hover:bg-[#ECEAE3] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
           >
             <X className="h-4 w-4" />

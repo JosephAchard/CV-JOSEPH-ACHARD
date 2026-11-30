@@ -9,9 +9,14 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { LIVE_QUICK_QUESTIONS } from '../data/cvData';
+import {
+  LIVE_QUICK_QUESTIONS_BY_LOCALE,
+  UI_COPY,
+  type Locale,
+} from '../data/cvData';
 
 interface LiveInterviewModalProps {
+  locale: Locale;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -79,7 +84,11 @@ function base64PcmToFloat32(base64: string): Float32Array {
   for (let i = 0; i < len; i++) {
     bytes[i] = binary.charCodeAt(i);
   }
-  const int16 = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+  const int16 = new Int16Array(
+    bytes.buffer,
+    bytes.byteOffset,
+    Math.floor(bytes.byteLength / 2)
+  );
   const float32 = new Float32Array(int16.length);
   for (let i = 0; i < int16.length; i++) {
     float32[i] = int16[i] / 32768;
@@ -88,9 +97,11 @@ function base64PcmToFloat32(base64: string): Float32Array {
 }
 
 export function LiveInterviewModal({
+  locale,
   isOpen,
   onClose,
 }: LiveInterviewModalProps) {
+  const [interviewLang, setInterviewLang] = useState<Locale>(locale);
   const [status, setStatus] = useState<SessionStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState(false);
@@ -108,6 +119,16 @@ export function LiveInterviewModal({
   const activeSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
   const isMutedRef = useRef<boolean>(false);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+
+  const copy = UI_COPY[interviewLang].live;
+  const quickQuestions = LIVE_QUICK_QUESTIONS_BY_LOCALE[interviewLang];
+
+  // Sync interview language with site language when opening
+  useEffect(() => {
+    if (isOpen) {
+      setInterviewLang(locale);
+    }
+  }, [isOpen, locale]);
 
   useEffect(() => {
     isMutedRef.current = isMuted;
@@ -188,15 +209,14 @@ export function LiveInterviewModal({
 
   const appendTranscript = useCallback(
     (speaker: 'user' | 'assistant', chunk: string) => {
-      const trimmed = chunk;
-      if (!trimmed) return;
+      if (!chunk) return;
       setTranscripts((prev) => {
         const last = prev[prev.length - 1];
         if (last && last.speaker === speaker) {
           const updated = [...prev];
           updated[updated.length - 1] = {
             ...last,
-            text: last.text + trimmed,
+            text: last.text + chunk,
           };
           return updated;
         }
@@ -205,7 +225,7 @@ export function LiveInterviewModal({
           {
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             speaker,
-            text: trimmed.trimStart(),
+            text: chunk.trimStart(),
           },
         ];
       });
@@ -247,136 +267,147 @@ export function LiveInterviewModal({
     };
   }, []);
 
-  const startConversation = useCallback(async () => {
-    cleanupSession();
-    setErrorMessage(null);
-    setStatus('connecting');
-    setIsMuted(false);
-    isMutedRef.current = false;
+  const startConversation = useCallback(
+    async (targetLang: Locale) => {
+      const langCopy = UI_COPY[targetLang].live;
+      cleanupSession();
+      setErrorMessage(null);
+      setStatus('connecting');
+      setIsMuted(false);
+      isMutedRef.current = false;
 
-    try {
-      const outputCtx = new AudioContext({ sampleRate: 24000 });
-      outputCtxRef.current = outputCtx;
-      nextStartTimeRef.current = outputCtx.currentTime;
-
-      let micStream: MediaStream | null = null;
       try {
-        micStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            channelCount: 1,
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
-        streamRef.current = micStream;
-      } catch {
-        // Allow session to proceed via quick questions even if mic is unavailable,
-        // while informing the user clearly.
-        setIsMuted(true);
-        isMutedRef.current = true;
-        setErrorMessage(
-          'Microphone indisponible ou non autorisé. Vous pouvez tout de même poser une question en cliquant sur une suggestion ci-dessous.'
-        );
-      }
+        const outputCtx = new AudioContext({ sampleRate: 24000 });
+        outputCtxRef.current = outputCtx;
+        nextStartTimeRef.current = outputCtx.currentTime;
 
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/api/live`);
-      wsRef.current = ws;
-
-      ws.onmessage = (event) => {
+        let micStream: MediaStream | null = null;
         try {
-          const msg = JSON.parse(event.data);
-          if (msg.type === 'ready') {
-            setStatus('connected');
-
-            // Start streaming mic PCM once the Live session is ready
-            if (micStream) {
-              const inputCtx = new AudioContext({ sampleRate: 16000 });
-              inputCtxRef.current = inputCtx;
-              const source = inputCtx.createMediaStreamSource(micStream);
-              sourceNodeRef.current = source;
-              const processor = inputCtx.createScriptProcessor(4096, 1, 1);
-              processorRef.current = processor;
-
-              processor.onaudioprocess = (e) => {
-                if (
-                  isMutedRef.current ||
-                  !wsRef.current ||
-                  wsRef.current.readyState !== WebSocket.OPEN
-                ) {
-                  setMicLevel(0);
-                  return;
-                }
-                const channelData = e.inputBuffer.getChannelData(0);
-                // Compute RMS for real visual meter
-                let sum = 0;
-                for (let i = 0; i < channelData.length; i++) {
-                  sum += channelData[i] * channelData[i];
-                }
-                const rms = Math.sqrt(sum / channelData.length);
-                setMicLevel(Math.min(1, rms * 6));
-
-                const pcm16 = downsampleTo16k(channelData, inputCtx.sampleRate);
-                const base64 = int16ToBase64(pcm16);
-                wsRef.current.send(JSON.stringify({ type: 'audio', data: base64 }));
-              };
-
-              source.connect(processor);
-              processor.connect(inputCtx.destination);
-            }
-          } else if (msg.type === 'audio' && typeof msg.data === 'string') {
-            playPcmChunk(msg.data);
-          } else if (msg.type === 'interrupted') {
-            stopQueuedPlayback();
-          } else if (
-            msg.type === 'inputTranscript' &&
-            typeof msg.text === 'string'
-          ) {
-            appendTranscript('user', msg.text);
-          } else if (
-            msg.type === 'outputTranscript' &&
-            typeof msg.text === 'string'
-          ) {
-            appendTranscript('assistant', msg.text);
-          } else if (msg.type === 'error') {
-            setStatus('error');
-            setErrorMessage(
-              msg.message || 'Erreur de connexion à la conversation vocale.'
-            );
-          } else if (msg.type === 'closed') {
-            setStatus('idle');
-          }
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: 1,
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
+          });
+          streamRef.current = micStream;
         } catch {
-          // Ignore malformed server event
+          setIsMuted(true);
+          isMutedRef.current = true;
+          setErrorMessage(langCopy.micUnavailableWarning);
         }
-      };
 
-      ws.onerror = () => {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const ws = new WebSocket(
+          `${protocol}//${window.location.host}/api/live?lang=${targetLang}`
+        );
+        wsRef.current = ws;
+
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'ready') {
+              setStatus('connected');
+
+              if (micStream) {
+                const inputCtx = new AudioContext({ sampleRate: 16000 });
+                inputCtxRef.current = inputCtx;
+                const source = inputCtx.createMediaStreamSource(micStream);
+                sourceNodeRef.current = source;
+                const processor = inputCtx.createScriptProcessor(4096, 1, 1);
+                processorRef.current = processor;
+
+                processor.onaudioprocess = (e) => {
+                  if (
+                    isMutedRef.current ||
+                    !wsRef.current ||
+                    wsRef.current.readyState !== WebSocket.OPEN
+                  ) {
+                    setMicLevel(0);
+                    return;
+                  }
+                  const channelData = e.inputBuffer.getChannelData(0);
+                  let sum = 0;
+                  for (let i = 0; i < channelData.length; i++) {
+                    sum += channelData[i] * channelData[i];
+                  }
+                  const rms = Math.sqrt(sum / channelData.length);
+                  setMicLevel(Math.min(1, rms * 6));
+
+                  const pcm16 = downsampleTo16k(
+                    channelData,
+                    inputCtx.sampleRate
+                  );
+                  const base64 = int16ToBase64(pcm16);
+                  wsRef.current.send(
+                    JSON.stringify({ type: 'audio', data: base64 })
+                  );
+                };
+
+                source.connect(processor);
+                processor.connect(inputCtx.destination);
+              }
+            } else if (msg.type === 'audio' && typeof msg.data === 'string') {
+              playPcmChunk(msg.data);
+            } else if (msg.type === 'interrupted') {
+              stopQueuedPlayback();
+            } else if (
+              msg.type === 'inputTranscript' &&
+              typeof msg.text === 'string'
+            ) {
+              appendTranscript('user', msg.text);
+            } else if (
+              msg.type === 'outputTranscript' &&
+              typeof msg.text === 'string'
+            ) {
+              appendTranscript('assistant', msg.text);
+            } else if (msg.type === 'error') {
+              setStatus('error');
+              setErrorMessage(msg.message || langCopy.sessionError);
+            } else if (msg.type === 'closed') {
+              setStatus('idle');
+            }
+          } catch {
+            // Ignore malformed server event
+          }
+        };
+
+        ws.onerror = () => {
+          setStatus('error');
+          setErrorMessage(langCopy.wsError);
+        };
+
+        ws.onclose = () => {
+          setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
+        };
+      } catch (err) {
+        cleanupSession();
         setStatus('error');
         setErrorMessage(
-          'Impossible d’établir la connexion WebSocket avec le serveur vocal.'
+          err instanceof Error ? err.message : langCopy.startError
         );
-      };
-
-      ws.onclose = () => {
-        setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
-      };
-    } catch (err) {
-      cleanupSession();
-      setStatus('error');
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : 'Erreur lors du démarrage de la session vocale.'
-      );
-    }
-  }, [appendTranscript, cleanupSession, playPcmChunk, stopQueuedPlayback]);
+      }
+    },
+    [appendTranscript, cleanupSession, playPcmChunk, stopQueuedPlayback]
+  );
 
   const stopConversation = useCallback(() => {
     cleanupSession();
     setStatus('idle');
   }, [cleanupSession]);
+
+  const handleInterviewLangChange = useCallback(
+    (nextLang: Locale) => {
+      if (nextLang === interviewLang) return;
+      setInterviewLang(nextLang);
+      // If a live session is active, seamlessly reconnect with the newly selected language instruction
+      if (status === 'connected' || status === 'connecting') {
+        void startConversation(nextLang);
+      }
+    },
+    [interviewLang, startConversation, status]
+  );
 
   const sendQuickQuestion = useCallback(
     (question: string) => {
@@ -389,7 +420,6 @@ export function LiveInterviewModal({
     [appendTranscript, stopQueuedPlayback]
   );
 
-  // Close on Escape and cleanup on unmount/close
   useEffect(() => {
     if (!isOpen) {
       cleanupSession();
@@ -418,16 +448,16 @@ export function LiveInterviewModal({
 
   const statusText =
     status === 'connecting'
-      ? 'Connexion en cours...'
+      ? copy.statusConnecting
       : status === 'connected'
         ? isModelSpeaking
-          ? 'Joseph répond à l’oral'
+          ? copy.statusSpeaking
           : isMuted
-            ? 'Connecté · Micro coupé'
-            : 'À l’écoute · Parlez librement'
+            ? copy.statusMuted
+            : copy.statusListening
         : status === 'error'
-          ? 'Connexion interrompue'
-          : 'Prêt pour un échange vocal en direct';
+          ? copy.statusError
+          : copy.statusReady;
 
   return (
     <div
@@ -443,20 +473,18 @@ export function LiveInterviewModal({
         {/* Header */}
         <div className="flex items-center justify-between gap-4 border-b border-[#E4E2DC] px-6 py-4">
           <div>
-            <p className="font-mono text-xs text-[#2342B8]">
-              Entretien vocal interactif
-            </p>
+            <p className="font-mono text-xs text-[#2342B8]">{copy.kicker}</p>
             <h2
               id="live-interview-title"
               className="font-serif text-xl font-semibold text-[#141413]"
             >
-              Échanger en direct avec le CV de Joseph Achard
+              {copy.title}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer l'entretien vocal"
+            aria-label={copy.closeAria}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-[#5C5B57] transition-colors hover:bg-[#ECEAE3] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
           >
             <X className="h-5 w-5" />
@@ -488,31 +516,34 @@ export function LiveInterviewModal({
                 <p className="text-sm font-semibold text-[#141413]">
                   {statusText}
                 </p>
-                <p className="mt-0.5 text-xs text-[#5C5B57]">
-                  Posez vos questions en français ou en anglais sur ses
-                  expériences, sa formation ou ses outils.
-                </p>
+                <p className="mt-0.5 text-xs text-[#5C5B57]">{copy.subtitle}</p>
               </div>
             </div>
 
             {/* Live frequency bars */}
-            <div
-              className="flex h-10 items-center gap-1.5"
-              aria-hidden="true"
-            >
+            <div className="flex h-10 items-center gap-1.5" aria-hidden="true">
               {[0.35, 0.7, 1, 0.65, 0.9, 0.45, 0.75].map((weight, idx) => {
                 const activeHeight =
                   status !== 'connected'
                     ? 14
                     : isModelSpeaking
                       ? 25 + ((idx * 19) % 70)
-                      : Math.max(14, Math.min(100, micLevel * 100 * weight + 14));
+                      : Math.max(
+                          14,
+                          Math.min(100, micLevel * 100 * weight + 14)
+                        );
                 return (
                   <span
                     key={idx}
                     className={`w-1 transition-transform duration-150 ${
                       status === 'connected' ? 'bg-[#2342B8]' : 'bg-[#DCDAD2]'
-                    } ${isModelSpeaking ? (idx % 2 === 0 ? 'audio-bar-1' : 'audio-bar-2') : ''}`}
+                    } ${
+                      isModelSpeaking
+                        ? idx % 2 === 0
+                          ? 'audio-bar-1'
+                          : 'audio-bar-2'
+                        : ''
+                    }`}
                     style={{
                       height: `${activeHeight}%`,
                     }}
@@ -522,48 +553,82 @@ export function LiveInterviewModal({
             </div>
           </div>
 
-          {/* Session Action Controls */}
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            {status !== 'connected' && status !== 'connecting' ? (
+          {/* Session Action Controls + Bilingual Interview Language Selector */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              {status !== 'connected' && status !== 'connecting' ? (
+                <button
+                  type="button"
+                  onClick={() => void startConversation(interviewLang)}
+                  className="inline-flex h-11 items-center gap-2 bg-[#2342B8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Mic className="h-4 w-4" />
+                  {copy.startBtn}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsMuted((m) => !m)}
+                    disabled={status === 'connecting' || !streamRef.current}
+                    className="inline-flex h-11 items-center gap-2 border border-[#141413] bg-white px-4 text-sm font-medium text-[#141413] transition-colors hover:bg-[#F3F2EC] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {isMuted ? (
+                      <>
+                        <MicOff className="h-4 w-4" />
+                        {copy.unmuteBtn}
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-4 w-4" />
+                        {copy.muteBtn}
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={stopConversation}
+                    className="inline-flex h-11 items-center gap-2 border border-red-700 bg-red-700 px-4 text-sm font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <PhoneOff className="h-4 w-4" />
+                    {copy.endBtn}
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Segmented FR / EN voice language selector */}
+            <div
+              role="group"
+              aria-label={copy.languageLabel}
+              className="inline-flex items-center border border-[#DCDAD2] bg-[#FAF9F6] p-0.5"
+            >
               <button
                 type="button"
-                onClick={startConversation}
-                className="inline-flex h-11 items-center gap-2 bg-[#2342B8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+                onClick={() => handleInterviewLangChange('fr')}
+                aria-pressed={interviewLang === 'fr'}
+                className={`h-9 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  interviewLang === 'fr'
+                    ? 'bg-[#141413] text-white'
+                    : 'text-[#5C5B57] hover:text-[#141413]'
+                }`}
               >
-                <Mic className="h-4 w-4" />
-                Démarrer l’entretien vocal
+                Français
               </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsMuted((m) => !m)}
-                  disabled={status === 'connecting' || !streamRef.current}
-                  className="inline-flex h-11 items-center gap-2 border border-[#141413] bg-white px-4 text-sm font-medium text-[#141413] transition-colors hover:bg-[#F3F2EC] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  {isMuted ? (
-                    <>
-                      <MicOff className="h-4 w-4" />
-                      Réactiver le micro
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="h-4 w-4" />
-                      Couper le micro
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={stopConversation}
-                  className="inline-flex h-11 items-center gap-2 border border-red-700 bg-red-700 px-4 text-sm font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <PhoneOff className="h-4 w-4" />
-                  Terminer
-                </button>
-              </>
-            )}
+              <button
+                type="button"
+                onClick={() => handleInterviewLangChange('en')}
+                aria-pressed={interviewLang === 'en'}
+                className={`h-9 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  interviewLang === 'en'
+                    ? 'bg-[#141413] text-white'
+                    : 'text-[#5C5B57] hover:text-[#141413]'
+                }`}
+              >
+                English
+              </button>
+            </div>
           </div>
 
           {errorMessage && (
@@ -577,10 +642,13 @@ export function LiveInterviewModal({
         {/* Quick prompt triggers when connected */}
         <div className="border-b border-[#E4E2DC] px-6 py-4">
           <p className="text-xs font-medium text-[#5C5B57]">
-            Questions rapides {status !== 'connected' ? '(démarrez l’entretien pour cliquer)' : '(cliquez pour poser à l’oral)'}
+            {copy.quickQuestionsLabel}{' '}
+            {status !== 'connected'
+              ? copy.quickQuestionsHintIdle
+              : copy.quickQuestionsHintLive}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
-            {LIVE_QUICK_QUESTIONS.map((q) => (
+            {quickQuestions.map((q) => (
               <button
                 key={q}
                 type="button"
@@ -598,8 +666,7 @@ export function LiveInterviewModal({
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {transcripts.length === 0 ? (
             <div className="py-6 text-center text-sm text-[#5C5B57]">
-              La transcription en direct de votre échange apparaîtra ici dès que
-              la conversation aura démarré.
+              {copy.transcriptEmpty}
             </div>
           ) : (
             <div className="space-y-4">
@@ -616,8 +683,8 @@ export function LiveInterviewModal({
                     }`}
                   >
                     {entry.speaker === 'assistant'
-                      ? 'Joseph Achard'
-                      : 'Recruteur'}
+                      ? copy.speakerAssistant
+                      : copy.speakerUser}
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-[#141413]">
                     {entry.text}

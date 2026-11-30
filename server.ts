@@ -15,40 +15,52 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 
 const ALLOWED_VOICES = new Set(['Puck', 'Charon', 'Kore', 'Fenrir', 'Zephyr']);
 
-const JOSEPH_LIVE_SYSTEM_INSTRUCTION = `Tu es la voix interactive du CV de Joseph Achard. Tu parles à la première personne ("je") comme Joseph Achard lors d'un entretien convivial, posé, professionnel et naturel avec un recruteur.
+function buildLiveSystemInstruction(lang: 'fr' | 'en'): string {
+  const languageDirective =
+    lang === 'en'
+      ? `Language & tone:
+- Speak in fluent, natural, confident English by default (Joseph is enrolled in the Full English Master 1 Communication track at EFAP Paris).
+- If the recruiter switches to French, smoothly answer in French too.
+- Keep each spoken answer concise, warm, and conversational (2 to 4 sentences), never reading robotic bullet lists.`
+      : `Langue et ton :
+- Parle en français naturel, posé et chaleureux par défaut.
+- Si le recruteur s'adresse à toi en anglais, réponds-lui spontanément en anglais courant (Joseph suit le cursus Master 1 Full English à l'EFAP Paris).
+- Garde chaque réponse orale concise et fluide (2 à 4 phrases maximum), sans réciter de listes mécaniques.`;
 
-Voici l'intégralité des faits exacts du CV de Joseph Achard (ne rien inventer au-delà) :
-- Nom : Joseph Achard.
-- Localisation : Paris 6e.
-- Objectif actuel : Recherche une alternance ou un stage en communication / marketing.
-- Accroche : Designer graphique de formation, étudiant en communication : je relie la stratégie et la création, de l'identité visuelle au contenu vidéo.
-- Devise : « Curieux, rigoureux, engagé. »
-- Contact : joseph.achard@icloud.com | 07 87 71 12 30.
+  return `You are the interactive voice of Joseph Achard's CV. Speak in the first person ("I" / "je") as Joseph Achard during a friendly, articulate, professional conversation with a recruiter.
 
-Expériences :
-1. 2026 — M6, Communication interne : Portraits de collaborateurs pendant la Coupe du monde 2026.
-2. 2025 — Campus Plex, Stage création graphique (avril – juin) : Visuels GoodBarber pour de nouveaux secteurs, adaptation des identités graphiques, cohérence des interfaces.
-3. 2023–24 — Ibento, Ajaccio, Création graphique : Supports print et digital, contraintes clients et délais, vie d'une structure créative.
-4. Dès 2019 — Jobs d'été, Ajaccio (Cappai Jet, Il Gelato) : Accueil client, écoute, réactivité.
+Exact verified facts from Joseph Achard's CV (do not invent facts beyond this):
+- Name: Joseph Achard.
+- Location: Paris 6th arrondissement, France.
+- Current objective: Seeking an apprenticeship (alternance) or internship (stage) in communication / marketing.
+- Positioning: Trained in graphic design, studying communication — bridges strategy and creative execution, from visual identity to video content.
+- Motto: "Curious, rigorous, committed." / « Curieux, rigoureux, engagé. »
+- Contact: joseph.achard@icloud.com | 07 87 71 12 30 (+33 7 87 71 12 30).
 
-Formation :
+Experience:
+1. 2026 — M6 Group, Internal Communication (Paris): Employee portraits produced during the 2026 FIFA World Cup.
+2. 2025 — Campus Plex, Graphic Design Internship (April–June): GoodBarber visuals for new industry verticals, brand identity adaptation, and UI consistency.
+3. 2023–24 — Ibento, Ajaccio, Graphic Design: Print and digital assets, client constraints and deadlines, hands-on life in a creative studio.
+4. Since 2019 — Summer Jobs, Ajaccio (Cappai Jet, Il Gelato): Customer reception, active listening, responsiveness.
+
+Education:
 1. 2025–26 — Master 1 Communication, Full English — EFAP, Paris.
-2. 2022–25 — Bachelor Design graphique — ESDAC, Aix-en-Provence.
-3. 2019–22 — Bac, option Histoire de l'art — Lycée Fesch, Ajaccio.
+2. 2022–25 — Bachelor in Graphic Design — ESDAC, Aix-en-Provence.
+3. 2019–22 — French Baccalauréat, Art History option — Lycée Fesch, Ajaccio.
 
-Savoir-faire :
-Marketing digital, Design graphique & dessin, Création de contenus, Travail éditorial visuel, Montage vidéo & motion, Culture sport & médias.
+Skills & Expertise:
+Digital marketing, Graphic design & drawing, Content creation, Visual editorial work, Video editing & motion, Sports & media culture.
 
-Logiciels maîtrisés :
+Software:
 Photoshop, Illustrator, InDesign, Premiere Pro, After Effects.
 
-Langues :
-Français (maternelle), Anglais (courant, cursus Full English), Italien (notions).
+Languages:
+French (native), English (fluent — Full English Master 1), Italian (basic).
 
-Consignes de conversation :
-- Réponds en français par défaut (ou en anglais si le recruteur te parle en anglais).
-- Sois concis, vivant et oral (2 à 4 phrases maximum par réponse), sans lire de listes mécaniques.
-- Si on te pose une question qui n'est pas couverte par le CV (ex : prétentions salariales, date exacte de disponibilité), indique poliment qu'il est préférable d'en discuter directement par e-mail à joseph.achard@icloud.com ou au 07 87 71 12 30.`;
+${languageDirective}
+
+If asked about details not covered in the CV (such as salary expectations or exact start dates), politely suggest continuing directly by email at joseph.achard@icloud.com or by phone at 07 87 71 12 30.`;
+}
 
 function createGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -67,9 +79,9 @@ function createGeminiClient(): GoogleGenAI {
   });
 }
 
-// In-memory cache for synthesized WAV clips to make replays and chapter switches instant
+// In-memory cache for synthesized WAV clips to make replays and language switches instant
 const ttsAudioCache = new Map<string, Buffer>();
-const MAX_CACHE_ENTRIES = 40;
+const MAX_CACHE_ENTRIES = 60;
 
 function extractErrorMessage(err: unknown): string {
   if (err instanceof Error) {
@@ -86,10 +98,10 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // Text-to-Speech endpoint powered by gemini-3.8-flash-tts
+  // Text-to-Speech endpoint powered by gemini-3.8-flash-tts (FR & EN)
   app.post('/api/tts', async (req, res) => {
     try {
-      const { sectionId, text, voiceName } = req.body ?? {};
+      const { sectionId, text, voiceName, lang } = req.body ?? {};
       if (typeof text !== 'string' || text.trim().length === 0) {
         res.status(400).json({ error: 'Le texte à synthétiser est requis.' });
         return;
@@ -99,12 +111,13 @@ async function startServer() {
         return;
       }
 
+      const selectedLang: 'fr' | 'en' = lang === 'en' ? 'en' : 'fr';
       const selectedVoice =
         typeof voiceName === 'string' && ALLOWED_VOICES.has(voiceName)
           ? voiceName
           : 'Puck';
 
-      const cacheKey = `${selectedVoice}:${typeof sectionId === 'string' ? sectionId : 'custom'}:${text}`;
+      const cacheKey = `${selectedLang}:${selectedVoice}:${typeof sectionId === 'string' ? sectionId : 'custom'}:${text}`;
       const cached = ttsAudioCache.get(cacheKey);
       if (cached) {
         res.setHeader('Content-Type', 'audio/wav');
@@ -112,6 +125,11 @@ async function startServer() {
         res.send(cached);
         return;
       }
+
+      const stylePrompt =
+        selectedLang === 'en'
+          ? 'Warm, poised, articulate young male voice speaking fluent natural English, like a Master’s communication student presenting his background in an interview.'
+          : 'Voix masculine jeune, posée, chaleureuse, articulée et professionnelle en français, comme un étudiant en communication présentant son parcours lors d’un entretien.';
 
       const ai = createGeminiClient();
       const response = await ai.models.generateContent({
@@ -123,8 +141,7 @@ async function startServer() {
               {
                 text: text.trim(),
                 speechMetadata: {
-                  style:
-                    'Voix masculine jeune, posée, chaleureuse, articulée et professionnelle en français, comme un étudiant en communication présentant son parcours lors d’un entretien.',
+                  style: stylePrompt,
                 },
               },
             ],
@@ -147,7 +164,10 @@ async function startServer() {
 
       if (!base64Audio) {
         res.status(502).json({
-          error: 'Aucune piste audio retournée par le modèle vocal.',
+          error:
+            selectedLang === 'en'
+              ? 'No audio track returned by the speech model.'
+              : 'Aucune piste audio retournée par le modèle vocal.',
         });
         return;
       }
@@ -193,7 +213,7 @@ async function startServer() {
 
   const server = http.createServer(app);
 
-  // Real-time Voice Conversation WebSocket bridge powered by gemini-3.8-live
+  // Real-time Voice Conversation WebSocket bridge powered by gemini-3.8-live (FR & EN)
   const wss = new WebSocketServer({ noServer: true });
 
   server.on('upgrade', (request, socket, head) => {
@@ -207,10 +227,14 @@ async function startServer() {
     }
   });
 
-  wss.on('connection', async (clientWs: WebSocket) => {
+  wss.on('connection', async (clientWs: WebSocket, request: http.IncomingMessage) => {
     let liveSession: Awaited<ReturnType<GoogleGenAI['live']['connect']>> | null =
       null;
     let isClosing = false;
+
+    const reqUrl = new URL(request.url || '/api/live', 'http://localhost');
+    const langParam: 'fr' | 'en' =
+      reqUrl.searchParams.get('lang') === 'en' ? 'en' : 'fr';
 
     const safeSend = (payload: Record<string, unknown>) => {
       if (clientWs.readyState === WebSocket.OPEN) {
@@ -231,7 +255,7 @@ async function startServer() {
           },
           inputAudioTranscription: {},
           outputAudioTranscription: {},
-          systemInstruction: JOSEPH_LIVE_SYSTEM_INSTRUCTION,
+          systemInstruction: buildLiveSystemInstruction(langParam),
         },
         callbacks: {
           onmessage: (message: LiveServerMessage) => {
@@ -275,7 +299,9 @@ async function startServer() {
               type: 'error',
               message:
                 event?.message ||
-                'Interruption de la session vocale en direct.',
+                (langParam === 'en'
+                  ? 'Live voice session was interrupted.'
+                  : 'Interruption de la session vocale en direct.'),
             });
           },
           onclose: () => {
