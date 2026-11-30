@@ -1,0 +1,219 @@
+import {
+  Loader2,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  X,
+  RotateCcw,
+} from 'lucide-react';
+import type { AudioSection } from '../data/cvData';
+
+interface AudioPlayerBarProps {
+  isOpen: boolean;
+  sections: AudioSection[];
+  currentIndex: number;
+  isPlaying: boolean;
+  isLoading: boolean;
+  currentTime: number;
+  duration: number;
+  playbackRate: number;
+  error: string | null;
+  onTogglePlay: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onSeek: (time: number) => void;
+  onCycleRate: () => void;
+  onRetry: () => void;
+  onClose: () => void;
+}
+
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+export function AudioPlayerBar({
+  isOpen,
+  sections,
+  currentIndex,
+  isPlaying,
+  isLoading,
+  currentTime,
+  duration,
+  playbackRate,
+  error,
+  onTogglePlay,
+  onPrev,
+  onNext,
+  onSeek,
+  onCycleRate,
+  onRetry,
+  onClose,
+}: AudioPlayerBarProps) {
+  if (!isOpen) return null;
+
+  const section = sections[currentIndex] ?? sections[0];
+  const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const hasPrev = currentIndex > 0;
+  const hasNext = currentIndex < sections.length - 1;
+
+  return (
+    <aside
+      aria-label="Lecteur audio du CV"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCDAD2] bg-[#FAF9F6]/96 backdrop-blur-md shadow-[0_-8px_30px_rgba(20,20,19,0.06)]"
+    >
+      {/* Interactive top hairline progress bar for effortless scrubbing on mobile & desktop */}
+      <div className="relative h-1 w-full bg-[#E6E4DD]">
+        <div
+          className="h-full bg-[#2342B8] transition-[width] duration-150 ease-out"
+          style={{ width: `${progress}%` }}
+        />
+        <input
+          type="range"
+          min={0}
+          max={duration || 1}
+          step={0.1}
+          value={Math.min(currentTime, duration || 1)}
+          onChange={(e) => onSeek(Number(e.target.value))}
+          disabled={isLoading || duration <= 0}
+          aria-label="Position dans la lecture audio"
+          className="absolute inset-0 -top-2 h-5 w-full cursor-pointer opacity-0 disabled:cursor-default"
+        />
+      </div>
+
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 sm:py-3">
+        {/* Left: Active section metadata */}
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="hidden h-9 w-9 shrink-0 items-center justify-center border border-[#E4E2DC] bg-white text-[#2342B8] sm:flex"
+            aria-hidden="true"
+          >
+            {isPlaying && !isLoading ? (
+              <div className="flex h-3.5 items-end gap-[2.5px]">
+                <span className="audio-bar-1 w-[2.5px] h-full bg-[#2342B8] origin-bottom" />
+                <span className="audio-bar-2 w-[2.5px] h-full bg-[#2342B8] origin-bottom" />
+                <span className="audio-bar-3 w-[2.5px] h-full bg-[#2342B8] origin-bottom" />
+              </div>
+            ) : (
+              <Volume2 className="h-4 w-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs text-[#5C5B57] font-mono tabular-nums">
+              <span className="text-[#2342B8] font-medium">
+                {section.index} / 0{sections.length}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="truncate font-sans text-[#5C5B57]">
+                {error
+                  ? 'Erreur de lecture'
+                  : isLoading
+                    ? 'Synthèse vocale...'
+                    : isPlaying
+                      ? 'Lecture en cours'
+                      : 'En pause'}
+              </span>
+            </div>
+            <p className="truncate font-serif text-sm font-semibold text-[#141413] sm:text-base">
+              {section.shortTitle}
+            </p>
+          </div>
+        </div>
+
+        {/* Center: Primary playback controls */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          {error ? (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex h-10 items-center gap-2 border border-[#2342B8] bg-[#2342B8] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Réessayer
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onPrev}
+                disabled={!hasPrev}
+                aria-label="Section précédente"
+                title="Section précédente"
+                className="inline-flex h-10 w-10 items-center justify-center text-[#141413] transition-colors hover:bg-[#ECEAE3] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer disabled:cursor-not-allowed"
+              >
+                <SkipBack className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onTogglePlay}
+                disabled={isLoading}
+                aria-label={isPlaying ? 'Mettre en pause' : 'Lire la section'}
+                className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center bg-[#2342B8] text-white transition-colors hover:bg-[#1A318C] disabled:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
+              >
+                {isLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : isPlaying ? (
+                  <Pause className="h-4 w-4 fill-current" />
+                ) : (
+                  <Play className="h-4 w-4 fill-current translate-x-[1px]" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onNext}
+                disabled={!hasNext}
+                aria-label="Section suivante"
+                title="Section suivante"
+                className="inline-flex h-10 items-center gap-1.5 px-2.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#ECEAE3] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <span className="hidden md:inline">Section suivante</span>
+                <SkipForward className="h-4 w-4" />
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* Right: Timecode, speed, close */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+          <div className="hidden items-center gap-1.5 font-mono text-xs tabular-nums text-[#5C5B57] sm:flex">
+            <span className="text-[#141413]">{formatTime(currentTime)}</span>
+            <span aria-hidden="true">/</span>
+            <span>{formatTime(duration)}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onCycleRate}
+            aria-label={`Vitesse de lecture ${playbackRate}x`}
+            title="Changer la vitesse de lecture"
+            className="hidden h-8 min-w-[44px] items-center justify-center border border-[#DCDAD2] bg-white px-2 font-mono text-xs tabular-nums text-[#141413] transition-colors hover:border-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] sm:inline-flex cursor-pointer"
+          >
+            {playbackRate}×
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer le lecteur audio"
+            title="Fermer le lecteur"
+            className="inline-flex h-10 w-10 items-center justify-center text-[#5C5B57] transition-colors hover:bg-[#ECEAE3] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="border-t border-red-200 bg-red-50 px-4 py-1.5 text-center text-xs text-red-800">
+          {error}
+        </div>
+      )}
+    </aside>
+  );
+}

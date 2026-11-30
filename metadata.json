@@ -1,0 +1,6 @@
+{
+  "name": "Joseph Achard — CV Vocal",
+  "description": "CV vocal interactif de Joseph Achard, étudiant en Master 1 Communication à l'EFAP Paris et designer graphique de formation, avec lecture audio par section et entretien vocal en direct.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

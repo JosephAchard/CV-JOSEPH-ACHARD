@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-cobalt: #2342B8;
+  --color-cobalt-dark: #1A318C;
+  --color-paper: #FAF9F6;
+  --color-ink: #141413;
+  --color-muted: #5C5B57;
+  --color-hairline: #E4E2DC;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    scroll-padding-top: 5.5rem;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+@keyframes barPulse {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.audio-bar-1 {
+  animation: barPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.audio-bar-2 {
+  animation: barPulse 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s infinite;
+}
+.audio-bar-3 {
+  animation: barPulse 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.3s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .audio-bar-1,
+  .audio-bar-2,
+  .audio-bar-3 {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}

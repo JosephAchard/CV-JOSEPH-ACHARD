@@ -1,0 +1,634 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Loader2,
+  Mic,
+  MicOff,
+  PhoneOff,
+  Radio,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { LIVE_QUICK_QUESTIONS } from '../data/cvData';
+
+interface LiveInterviewModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+type SessionStatus = 'idle' | 'connecting' | 'connected' | 'error';
+
+interface TranscriptEntry {
+  id: string;
+  speaker: 'user' | 'assistant';
+  text: string;
+}
+
+function downsampleTo16k(
+  float32Data: Float32Array,
+  sourceSampleRate: number
+): Int16Array {
+  if (sourceSampleRate === 16000) {
+    const out = new Int16Array(float32Data.length);
+    for (let i = 0; i < float32Data.length; i++) {
+      const s = Math.max(-1, Math.min(1, float32Data[i]));
+      out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return out;
+  }
+  const ratio = sourceSampleRate / 16000;
+  const newLength = Math.round(float32Data.length / ratio);
+  const result = new Int16Array(newLength);
+  let offsetResult = 0;
+  let offsetBuffer = 0;
+  while (offsetResult < result.length) {
+    const nextOffsetBuffer = Math.round((offsetResult + 1) * ratio);
+    let accum = 0;
+    let count = 0;
+    for (
+      let i = offsetBuffer;
+      i < nextOffsetBuffer && i < float32Data.length;
+      i++
+    ) {
+      accum += float32Data[i];
+      count++;
+    }
+    const sample = count > 0 ? accum / count : 0;
+    const clamped = Math.max(-1, Math.min(1, sample));
+    result[offsetResult] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+    offsetResult++;
+    offsetBuffer = nextOffsetBuffer;
+  }
+  return result;
+}
+
+function int16ToBase64(int16: Int16Array): string {
+  const bytes = new Uint8Array(int16.buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64PcmToFloat32(base64: string): Float32Array {
+  const binary = atob(base64);
+  const len = binary.length;
+  const bytes = new Uint8Array(len);
+  for (let i = 0; i < len; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const int16 = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+  const float32 = new Float32Array(int16.length);
+  for (let i = 0; i < int16.length; i++) {
+    float32[i] = int16[i] / 32768;
+  }
+  return float32;
+}
+
+export function LiveInterviewModal({
+  isOpen,
+  onClose,
+}: LiveInterviewModalProps) {
+  const [status, setStatus] = useState<SessionStatus>('idle');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isModelSpeaking, setIsModelSpeaking] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
+  const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([]);
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const inputCtxRef = useRef<AudioContext | null>(null);
+  const outputCtxRef = useRef<AudioContext | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const processorRef = useRef<ScriptProcessorNode | null>(null);
+  const sourceNodeRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const nextStartTimeRef = useRef<number>(0);
+  const activeSourcesRef = useRef<Set<AudioBufferSourceNode>>(new Set());
+  const isMutedRef = useRef<boolean>(false);
+  const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
+  useEffect(() => {
+    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [transcripts]);
+
+  const stopQueuedPlayback = useCallback(() => {
+    for (const src of activeSourcesRef.current) {
+      try {
+        src.stop();
+      } catch {
+        // Already stopped
+      }
+    }
+    activeSourcesRef.current.clear();
+    if (outputCtxRef.current) {
+      nextStartTimeRef.current = outputCtxRef.current.currentTime;
+    } else {
+      nextStartTimeRef.current = 0;
+    }
+    setIsModelSpeaking(false);
+  }, []);
+
+  const cleanupSession = useCallback(() => {
+    stopQueuedPlayback();
+
+    if (processorRef.current) {
+      processorRef.current.onaudioprocess = null;
+      try {
+        processorRef.current.disconnect();
+      } catch {
+        // Ignore
+      }
+      processorRef.current = null;
+    }
+    if (sourceNodeRef.current) {
+      try {
+        sourceNodeRef.current.disconnect();
+      } catch {
+        // Ignore
+      }
+      sourceNodeRef.current = null;
+    }
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+    if (inputCtxRef.current) {
+      inputCtxRef.current.close().catch(() => {});
+      inputCtxRef.current = null;
+    }
+    if (outputCtxRef.current) {
+      outputCtxRef.current.close().catch(() => {});
+      outputCtxRef.current = null;
+    }
+    if (wsRef.current) {
+      const ws = wsRef.current;
+      wsRef.current = null;
+      ws.onopen = null;
+      ws.onmessage = null;
+      ws.onerror = null;
+      ws.onclose = null;
+      if (
+        ws.readyState === WebSocket.OPEN ||
+        ws.readyState === WebSocket.CONNECTING
+      ) {
+        ws.close();
+      }
+    }
+    setMicLevel(0);
+    setIsModelSpeaking(false);
+  }, [stopQueuedPlayback]);
+
+  const appendTranscript = useCallback(
+    (speaker: 'user' | 'assistant', chunk: string) => {
+      const trimmed = chunk;
+      if (!trimmed) return;
+      setTranscripts((prev) => {
+        const last = prev[prev.length - 1];
+        if (last && last.speaker === speaker) {
+          const updated = [...prev];
+          updated[updated.length - 1] = {
+            ...last,
+            text: last.text + trimmed,
+          };
+          return updated;
+        }
+        return [
+          ...prev,
+          {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            speaker,
+            text: trimmed.trimStart(),
+          },
+        ];
+      });
+    },
+    []
+  );
+
+  const playPcmChunk = useCallback((base64Audio: string) => {
+    const outCtx = outputCtxRef.current;
+    if (!outCtx) return;
+
+    if (outCtx.state === 'suspended') {
+      outCtx.resume().catch(() => {});
+    }
+
+    const float32 = base64PcmToFloat32(base64Audio);
+    if (float32.length === 0) return;
+
+    const audioBuffer = outCtx.createBuffer(1, float32.length, 24000);
+    audioBuffer.copyToChannel(new Float32Array(float32), 0);
+
+    const source = outCtx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(outCtx.destination);
+
+    const now = outCtx.currentTime;
+    const startTime = Math.max(now + 0.02, nextStartTimeRef.current);
+    source.start(startTime);
+    nextStartTimeRef.current = startTime + audioBuffer.duration;
+
+    activeSourcesRef.current.add(source);
+    setIsModelSpeaking(true);
+
+    source.onended = () => {
+      activeSourcesRef.current.delete(source);
+      if (activeSourcesRef.current.size === 0) {
+        setIsModelSpeaking(false);
+      }
+    };
+  }, []);
+
+  const startConversation = useCallback(async () => {
+    cleanupSession();
+    setErrorMessage(null);
+    setStatus('connecting');
+    setIsMuted(false);
+    isMutedRef.current = false;
+
+    try {
+      const outputCtx = new AudioContext({ sampleRate: 24000 });
+      outputCtxRef.current = outputCtx;
+      nextStartTimeRef.current = outputCtx.currentTime;
+
+      let micStream: MediaStream | null = null;
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+        streamRef.current = micStream;
+      } catch {
+        // Allow session to proceed via quick questions even if mic is unavailable,
+        // while informing the user clearly.
+        setIsMuted(true);
+        isMutedRef.current = true;
+        setErrorMessage(
+          'Microphone indisponible ou non autorisé. Vous pouvez tout de même poser une question en cliquant sur une suggestion ci-dessous.'
+        );
+      }
+
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${window.location.host}/api/live`);
+      wsRef.current = ws;
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'ready') {
+            setStatus('connected');
+
+            // Start streaming mic PCM once the Live session is ready
+            if (micStream) {
+              const inputCtx = new AudioContext({ sampleRate: 16000 });
+              inputCtxRef.current = inputCtx;
+              const source = inputCtx.createMediaStreamSource(micStream);
+              sourceNodeRef.current = source;
+              const processor = inputCtx.createScriptProcessor(4096, 1, 1);
+              processorRef.current = processor;
+
+              processor.onaudioprocess = (e) => {
+                if (
+                  isMutedRef.current ||
+                  !wsRef.current ||
+                  wsRef.current.readyState !== WebSocket.OPEN
+                ) {
+                  setMicLevel(0);
+                  return;
+                }
+                const channelData = e.inputBuffer.getChannelData(0);
+                // Compute RMS for real visual meter
+                let sum = 0;
+                for (let i = 0; i < channelData.length; i++) {
+                  sum += channelData[i] * channelData[i];
+                }
+                const rms = Math.sqrt(sum / channelData.length);
+                setMicLevel(Math.min(1, rms * 6));
+
+                const pcm16 = downsampleTo16k(channelData, inputCtx.sampleRate);
+                const base64 = int16ToBase64(pcm16);
+                wsRef.current.send(JSON.stringify({ type: 'audio', data: base64 }));
+              };
+
+              source.connect(processor);
+              processor.connect(inputCtx.destination);
+            }
+          } else if (msg.type === 'audio' && typeof msg.data === 'string') {
+            playPcmChunk(msg.data);
+          } else if (msg.type === 'interrupted') {
+            stopQueuedPlayback();
+          } else if (
+            msg.type === 'inputTranscript' &&
+            typeof msg.text === 'string'
+          ) {
+            appendTranscript('user', msg.text);
+          } else if (
+            msg.type === 'outputTranscript' &&
+            typeof msg.text === 'string'
+          ) {
+            appendTranscript('assistant', msg.text);
+          } else if (msg.type === 'error') {
+            setStatus('error');
+            setErrorMessage(
+              msg.message || 'Erreur de connexion à la conversation vocale.'
+            );
+          } else if (msg.type === 'closed') {
+            setStatus('idle');
+          }
+        } catch {
+          // Ignore malformed server event
+        }
+      };
+
+      ws.onerror = () => {
+        setStatus('error');
+        setErrorMessage(
+          'Impossible d’établir la connexion WebSocket avec le serveur vocal.'
+        );
+      };
+
+      ws.onclose = () => {
+        setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
+      };
+    } catch (err) {
+      cleanupSession();
+      setStatus('error');
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Erreur lors du démarrage de la session vocale.'
+      );
+    }
+  }, [appendTranscript, cleanupSession, playPcmChunk, stopQueuedPlayback]);
+
+  const stopConversation = useCallback(() => {
+    cleanupSession();
+    setStatus('idle');
+  }, [cleanupSession]);
+
+  const sendQuickQuestion = useCallback(
+    (question: string) => {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        stopQueuedPlayback();
+        appendTranscript('user', question);
+        wsRef.current.send(JSON.stringify({ type: 'text', text: question }));
+      }
+    },
+    [appendTranscript, stopQueuedPlayback]
+  );
+
+  // Close on Escape and cleanup on unmount/close
+  useEffect(() => {
+    if (!isOpen) {
+      cleanupSession();
+      setStatus('idle');
+      setErrorMessage(null);
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose, cleanupSession]);
+
+  useEffect(() => {
+    return () => {
+      cleanupSession();
+    };
+  }, [cleanupSession]);
+
+  if (!isOpen) return null;
+
+  const statusText =
+    status === 'connecting'
+      ? 'Connexion en cours...'
+      : status === 'connected'
+        ? isModelSpeaking
+          ? 'Joseph répond à l’oral'
+          : isMuted
+            ? 'Connecté · Micro coupé'
+            : 'À l’écoute · Parlez librement'
+        : status === 'error'
+          ? 'Connexion interrompue'
+          : 'Prêt pour un échange vocal en direct';
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="live-interview-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/55 p-4 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col border border-[#DCDAD2] bg-[#FAF9F6] shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-4 border-b border-[#E4E2DC] px-6 py-4">
+          <div>
+            <p className="font-mono text-xs text-[#2342B8]">
+              Entretien vocal interactif
+            </p>
+            <h2
+              id="live-interview-title"
+              className="font-serif text-xl font-semibold text-[#141413]"
+            >
+              Échanger en direct avec le CV de Joseph Achard
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer l'entretien vocal"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-[#5C5B57] transition-colors hover:bg-[#ECEAE3] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Live Acoustic Stage */}
+        <div className="border-b border-[#E4E2DC] bg-white px-6 py-6">
+          <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
+            <div className="flex items-center gap-4">
+              <div
+                className={`flex h-14 w-14 shrink-0 items-center justify-center border transition-colors ${
+                  status === 'connected'
+                    ? 'border-[#2342B8] bg-[#2342B8] text-white'
+                    : 'border-[#DCDAD2] bg-[#FAF9F6] text-[#141413]'
+                }`}
+              >
+                {status === 'connecting' ? (
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                ) : isModelSpeaking ? (
+                  <Volume2 className="h-6 w-6" />
+                ) : status === 'connected' ? (
+                  <Radio className="h-6 w-6" />
+                ) : (
+                  <Mic className="h-6 w-6" />
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[#141413]">
+                  {statusText}
+                </p>
+                <p className="mt-0.5 text-xs text-[#5C5B57]">
+                  Posez vos questions en français ou en anglais sur ses
+                  expériences, sa formation ou ses outils.
+                </p>
+              </div>
+            </div>
+
+            {/* Live frequency bars */}
+            <div
+              className="flex h-10 items-center gap-1.5"
+              aria-hidden="true"
+            >
+              {[0.35, 0.7, 1, 0.65, 0.9, 0.45, 0.75].map((weight, idx) => {
+                const activeHeight =
+                  status !== 'connected'
+                    ? 14
+                    : isModelSpeaking
+                      ? 25 + ((idx * 19) % 70)
+                      : Math.max(14, Math.min(100, micLevel * 100 * weight + 14));
+                return (
+                  <span
+                    key={idx}
+                    className={`w-1 transition-transform duration-150 ${
+                      status === 'connected' ? 'bg-[#2342B8]' : 'bg-[#DCDAD2]'
+                    } ${isModelSpeaking ? (idx % 2 === 0 ? 'audio-bar-1' : 'audio-bar-2') : ''}`}
+                    style={{
+                      height: `${activeHeight}%`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Session Action Controls */}
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            {status !== 'connected' && status !== 'connecting' ? (
+              <button
+                type="button"
+                onClick={startConversation}
+                className="inline-flex h-11 items-center gap-2 bg-[#2342B8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Mic className="h-4 w-4" />
+                Démarrer l’entretien vocal
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsMuted((m) => !m)}
+                  disabled={status === 'connecting' || !streamRef.current}
+                  className="inline-flex h-11 items-center gap-2 border border-[#141413] bg-white px-4 text-sm font-medium text-[#141413] transition-colors hover:bg-[#F3F2EC] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {isMuted ? (
+                    <>
+                      <MicOff className="h-4 w-4" />
+                      Réactiver le micro
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="h-4 w-4" />
+                      Couper le micro
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={stopConversation}
+                  className="inline-flex h-11 items-center gap-2 border border-red-700 bg-red-700 px-4 text-sm font-medium text-white transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <PhoneOff className="h-4 w-4" />
+                  Terminer
+                </button>
+              </>
+            )}
+          </div>
+
+          {errorMessage && (
+            <div className="mt-4 flex items-start gap-2.5 border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+              <span>{errorMessage}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Quick prompt triggers when connected */}
+        <div className="border-b border-[#E4E2DC] px-6 py-4">
+          <p className="text-xs font-medium text-[#5C5B57]">
+            Questions rapides {status !== 'connected' ? '(démarrez l’entretien pour cliquer)' : '(cliquez pour poser à l’oral)'}
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {LIVE_QUICK_QUESTIONS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                disabled={status !== 'connected'}
+                onClick={() => sendQuickQuestion(q)}
+                className="border border-[#DCDAD2] bg-white px-3 py-1.5 text-left text-xs text-[#141413] transition-colors hover:border-[#2342B8] hover:text-[#2342B8] disabled:opacity-45 disabled:hover:border-[#DCDAD2] disabled:hover:text-[#141413] cursor-pointer disabled:cursor-not-allowed"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Live Transcript Feed */}
+        <div className="flex-1 overflow-y-auto px-6 py-5">
+          {transcripts.length === 0 ? (
+            <div className="py-6 text-center text-sm text-[#5C5B57]">
+              La transcription en direct de votre échange apparaîtra ici dès que
+              la conversation aura démarré.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {transcripts.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="border-b border-[#EAE8E1] pb-3 last:border-b-0"
+                >
+                  <p
+                    className={`text-xs font-medium ${
+                      entry.speaker === 'assistant'
+                        ? 'text-[#2342B8]'
+                        : 'text-[#5C5B57]'
+                    }`}
+                  >
+                    {entry.speaker === 'assistant'
+                      ? 'Joseph Achard'
+                      : 'Recruteur'}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-[#141413]">
+                    {entry.text}
+                  </p>
+                </div>
+              ))}
+              <div ref={transcriptEndRef} />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
