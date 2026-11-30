@@ -9,6 +9,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import type { LiveServerMessage, Session } from '@google/genai';
+import { VOICE_API_BASE } from '../config';
 import {
   LIVE_QUICK_QUESTIONS_BY_LOCALE,
   UI_COPY,
@@ -109,7 +111,10 @@ export function LiveInterviewModal({
   const [micLevel, setMicLevel] = useState(0);
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([]);
 
-  const wsRef = useRef<WebSocket | null>(null);
+  const sessionRef = useRef<Session | null>(null);
+  const sessionOpenRef = useRef<boolean>(false);
+  // Incremented on every start/cleanup so late async results from an old attempt are ignored
+  const attemptRef = useRef<number>(0);
   const inputCtxRef = useRef<AudioContext | null>(null);
   const outputCtxRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -189,18 +194,15 @@ export function LiveInterviewModal({
       outputCtxRef.current.close().catch(() => {});
       outputCtxRef.current = null;
     }
-    if (wsRef.current) {
-      const ws = wsRef.current;
-      wsRef.current = null;
-      ws.onopen = null;
-      ws.onmessage = null;
-      ws.onerror = null;
-      ws.onclose = null;
-      if (
-        ws.readyState === WebSocket.OPEN ||
-        ws.readyState === WebSocket.CONNECTING
-      ) {
-        ws.close();
+    attemptRef.current += 1;
+    sessionOpenRef.current = false;
+    if (sessionRef.current) {
+      const session = sessionRef.current;
+      sessionRef.current = null;
+      try {
+        session.close();
+      } catch {
+        // Ignore close errors
       }
     }
     setMicLevel(0);
@@ -271,6 +273,8 @@ export function LiveInterviewModal({
     async (targetLang: Locale) => {
       const langCopy = UI_COPY[targetLang].live;
       cleanupSession();
+      const attempt = attemptRef.current;
+      const isCurrent = () => attemptRef.current === attempt;
       setErrorMessage(null);
       setStatus('connecting');
       setIsMuted(false);
@@ -291,97 +295,146 @@ export function LiveInterviewModal({
               autoGainControl: true,
             },
           });
-          streamRef.current = micStream;
+          if (isCurrent()) streamRef.current = micStream;
         } catch {
           setIsMuted(true);
           isMutedRef.current = true;
           setErrorMessage(langCopy.micUnavailableWarning);
         }
 
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const ws = new WebSocket(
-          `${protocol}//${window.location.host}/api/live?lang=${targetLang}`
-        );
-        wsRef.current = ws;
+        if (micStream && !isCurrent()) {
+          for (const track of micStream.getTracks()) track.stop();
+          return;
+        }
 
-        ws.onmessage = (event) => {
-          try {
-            const msg = JSON.parse(event.data);
-            if (msg.type === 'ready') {
-              setStatus('connected');
-
-              if (micStream) {
-                const inputCtx = new AudioContext({ sampleRate: 16000 });
-                inputCtxRef.current = inputCtx;
-                const source = inputCtx.createMediaStreamSource(micStream);
-                sourceNodeRef.current = source;
-                const processor = inputCtx.createScriptProcessor(4096, 1, 1);
-                processorRef.current = processor;
-
-                processor.onaudioprocess = (e) => {
-                  if (
-                    isMutedRef.current ||
-                    !wsRef.current ||
-                    wsRef.current.readyState !== WebSocket.OPEN
-                  ) {
-                    setMicLevel(0);
-                    return;
-                  }
-                  const channelData = e.inputBuffer.getChannelData(0);
-                  let sum = 0;
-                  for (let i = 0; i < channelData.length; i++) {
-                    sum += channelData[i] * channelData[i];
-                  }
-                  const rms = Math.sqrt(sum / channelData.length);
-                  setMicLevel(Math.min(1, rms * 6));
-
-                  const pcm16 = downsampleTo16k(
-                    channelData,
-                    inputCtx.sampleRate
-                  );
-                  const base64 = int16ToBase64(pcm16);
-                  wsRef.current.send(
-                    JSON.stringify({ type: 'audio', data: base64 })
-                  );
-                };
-
-                source.connect(processor);
-                processor.connect(inputCtx.destination);
-              }
-            } else if (msg.type === 'audio' && typeof msg.data === 'string') {
-              playPcmChunk(msg.data);
-            } else if (msg.type === 'interrupted') {
-              stopQueuedPlayback();
-            } else if (
-              msg.type === 'inputTranscript' &&
-              typeof msg.text === 'string'
-            ) {
-              appendTranscript('user', msg.text);
-            } else if (
-              msg.type === 'outputTranscript' &&
-              typeof msg.text === 'string'
-            ) {
-              appendTranscript('assistant', msg.text);
-            } else if (msg.type === 'error') {
-              setStatus('error');
-              setErrorMessage(msg.message || langCopy.sessionError);
-            } else if (msg.type === 'closed') {
-              setStatus('idle');
-            }
-          } catch {
-            // Ignore malformed server event
+        // 1. Ask the voice backend (Cloudflare Worker or local server) for a
+        //    short-lived, single-use token. The real Gemini key never reaches the browser.
+        let token: string;
+        try {
+          const res = await fetch(`${VOICE_API_BASE}/live-token`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lang: targetLang }),
+          });
+          const payload = await res.json().catch(() => ({}));
+          if (!res.ok || typeof payload?.token !== 'string') {
+            throw new Error(payload?.error || langCopy.wsError);
           }
+          token = payload.token;
+        } catch (err) {
+          throw new Error(
+            err instanceof TypeError ? langCopy.wsError : (err as Error).message
+          );
+        }
+        if (!isCurrent()) return;
+
+        const startMicStreaming = () => {
+          if (!micStream) return;
+          const inputCtx = new AudioContext({ sampleRate: 16000 });
+          inputCtxRef.current = inputCtx;
+          const source = inputCtx.createMediaStreamSource(micStream);
+          sourceNodeRef.current = source;
+          const processor = inputCtx.createScriptProcessor(4096, 1, 1);
+          processorRef.current = processor;
+
+          processor.onaudioprocess = (e) => {
+            const session = sessionRef.current;
+            if (isMutedRef.current || !session || !sessionOpenRef.current) {
+              setMicLevel(0);
+              return;
+            }
+            const channelData = e.inputBuffer.getChannelData(0);
+            let sum = 0;
+            for (let i = 0; i < channelData.length; i++) {
+              sum += channelData[i] * channelData[i];
+            }
+            const rms = Math.sqrt(sum / channelData.length);
+            setMicLevel(Math.min(1, rms * 6));
+
+            const pcm16 = downsampleTo16k(channelData, inputCtx.sampleRate);
+            try {
+              session.sendRealtimeInput({
+                audio: {
+                  data: int16ToBase64(pcm16),
+                  mimeType: 'audio/pcm;rate=16000',
+                },
+              });
+            } catch {
+              // Session closing; ignore
+            }
+          };
+
+          source.connect(processor);
+          processor.connect(inputCtx.destination);
         };
 
-        ws.onerror = () => {
-          setStatus('error');
-          setErrorMessage(langCopy.wsError);
-        };
+        // 2. Connect directly to the Gemini Live API with the ephemeral token.
+        //    Model, voice and CV instructions are locked inside the token.
+        // Loaded on demand so the Gemini SDK doesn't slow down the first page load
+        const { GoogleGenAI, Modality } = await import('@google/genai');
+        if (!isCurrent()) return;
+        const ai = new GoogleGenAI({
+          apiKey: token,
+          httpOptions: { apiVersion: 'v1alpha' },
+        });
 
-        ws.onclose = () => {
-          setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
-        };
+        const session = await ai.live.connect({
+          model: 'gemini-3.8-live',
+          config: {
+            responseModalities: [Modality.AUDIO],
+            inputAudioTranscription: {},
+            outputAudioTranscription: {},
+          },
+          callbacks: {
+            onmessage: (message: LiveServerMessage) => {
+              if (!isCurrent()) return;
+              const content = message.serverContent;
+              if (!content) return;
+              if (content.interrupted) {
+                stopQueuedPlayback();
+              }
+              if (content.inputTranscription?.text) {
+                appendTranscript('user', content.inputTranscription.text);
+              }
+              if (content.outputTranscription?.text) {
+                appendTranscript('assistant', content.outputTranscription.text);
+              }
+              for (const part of content.modelTurn?.parts ?? []) {
+                if (part.inlineData?.data) {
+                  playPcmChunk(part.inlineData.data);
+                }
+              }
+            },
+            onerror: (event: ErrorEvent) => {
+              if (!isCurrent()) return;
+              console.error('[Live API Session Error]', event);
+              setStatus('error');
+              setErrorMessage(event?.message || langCopy.sessionError);
+            },
+            onclose: (event: CloseEvent) => {
+              if (!isCurrent()) return;
+              sessionOpenRef.current = false;
+              if (event?.code && event.code !== 1000 && event.reason) {
+                setStatus('error');
+                setErrorMessage(event.reason);
+              } else {
+                setStatus((prev) => (prev === 'error' ? 'error' : 'idle'));
+              }
+            },
+          },
+        });
+
+        if (!isCurrent()) {
+          session.close();
+          return;
+        }
+
+        sessionRef.current = session;
+        sessionOpenRef.current = true;
+        setStatus('connected');
+        startMicStreaming();
       } catch (err) {
+        if (!isCurrent()) return;
         cleanupSession();
         setStatus('error');
         setErrorMessage(
@@ -411,10 +464,11 @@ export function LiveInterviewModal({
 
   const sendQuickQuestion = useCallback(
     (question: string) => {
-      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      const session = sessionRef.current;
+      if (session && sessionOpenRef.current) {
         stopQueuedPlayback();
         appendTranscript('user', question);
-        wsRef.current.send(JSON.stringify({ type: 'text', text: question }));
+        session.sendRealtimeInput({ text: question });
       }
     },
     [appendTranscript, stopQueuedPlayback]

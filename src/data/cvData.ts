@@ -147,7 +147,7 @@ const SHARED_CONTACT = {
   email: 'joseph.achard@icloud.com',
   phone: '07 87 71 12 30',
   phoneHref: '+33787711230',
-  pdfUrl: '/assets/aistudio/CV_Joseph_Achard_6d0e7502.pdf',
+  pdfUrl: `${import.meta.env.BASE_URL}assets/aistudio/CV_Joseph_Achard_6d0e7502.pdf`,
 };
 
 export const CV_PROFILE_BY_LOCALE: Record<Locale, ProfileCopy> = {

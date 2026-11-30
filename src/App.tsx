@@ -26,6 +26,7 @@ import {
 } from './data/cvData';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { LiveInterviewModal } from './components/LiveInterviewModal';
+import { VOICE_API_BASE } from './config';
 
 const PLAYBACK_RATES = [1, 1.15, 1.25] as const;
 
@@ -80,7 +81,7 @@ export default function App() {
     }
   }, [playbackRate]);
 
-  // Fetch or reuse cached WAV blob URL from /api/tts (gemini-3.8-flash-tts)
+  // Fetch or reuse cached WAV blob URL from the voice API (/tts) (gemini-3.8-flash-tts)
   const fetchSectionAudioUrl = useCallback(
     async (index: number, targetLocale: Locale): Promise<string> => {
       const sections = AUDIO_SECTIONS_BY_LOCALE[targetLocale];
@@ -94,7 +95,7 @@ export default function App() {
       if (inFlight) return inFlight;
 
       const promise = (async () => {
-        const res = await fetch('/api/tts', {
+        const res = await fetch(`${VOICE_API_BASE}/tts`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
