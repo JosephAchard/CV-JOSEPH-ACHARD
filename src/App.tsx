@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -29,6 +29,9 @@ import { LiveInterviewModal } from './components/LiveInterviewModal';
 import { VOICE_API_BASE } from './config';
 
 const PLAYBACK_RATES = [1, 1.15, 1.25] as const;
+
+/** Inline style setting the --d animation delay used by .fade-up / [data-reveal] */
+const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>('fr');
@@ -397,19 +400,46 @@ export default function App() {
     };
   }, [playSectionByIndex]);
 
+  useEffect(() => {
+    const nodes = document.querySelectorAll<HTMLElement>('[data-reveal]:not(.is-visible)');
+    if (!('IntersectionObserver' in window)) {
+      nodes.forEach((n) => n.classList.add('is-visible'));
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 }
+    );
+    nodes.forEach((n) => observer.observe(n));
+    return () => observer.disconnect();
+  }, [locale]);
+
   const activeSectionId = playerOpen
     ? audioSections[activeIndex]?.id ?? null
     : null;
 
   return (
     <div
-      className={`min-h-screen bg-white text-[#0B0B12] ${
-        playerOpen ? 'pb-24' : ''
+      className={`relative min-h-screen overflow-x-clip bg-[#FBFBFD] text-[#0B0B12] ${
+        playerOpen ? 'pb-28' : ''
       }`}
     >
+      <div className="ambient" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </div>
+
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-white/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-8 px-6 py-4">
+      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
+        <div className="glass mx-auto flex max-w-[1200px] items-center justify-between gap-4 rounded-full py-2 pr-2 pl-5 sm:gap-8 sm:pl-6">
           {/* Zone 1: Single text element wordmark */}
           <a
             href="#presentation"
@@ -422,7 +452,7 @@ export default function App() {
           {/* Zone 2: 5 concise single-line navigation links */}
           <nav
             aria-label={ui.navAriaLabel}
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#5E5E63]"
+            className="hidden lg:flex items-center gap-1 text-sm font-medium text-[#5E5E63]"
           >
             {audioSections.map((sec) => {
               const isReadingThis = activeSectionId === sec.id;
@@ -430,17 +460,12 @@ export default function App() {
                 <a
                   key={sec.id}
                   href={`#${sec.id}`}
-                  className={`relative py-1 transition-colors hover:text-[#0B0B12] whitespace-nowrap shrink-0 ${
-                    isReadingThis ? 'text-[#2340E8]' : ''
+                  className={`relative rounded-full px-3.5 py-1.5 transition-colors hover:bg-white/70 hover:text-[#0B0B12] whitespace-nowrap shrink-0 ${
+                    isReadingThis ? 'bg-white/80 text-[#2340E8]' : ''
                   }`}
                 >
                   {sec.label}
-                  {isReadingThis && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-0.5 h-[1.5px] bg-[#2340E8]"
-                    />
-                  )}
+
                 </a>
               );
             })}
@@ -450,7 +475,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="inline-flex h-10 items-center gap-2 bg-[#2340E8] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1A2FC0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex h-10 items-center gap-2 btn-primary rounded-full px-4 text-xs font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isLoadingAudio ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -464,7 +489,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1200px] px-6">
+      <main className="relative z-10 mx-auto max-w-[1200px] px-4 sm:px-6">
         {/* Editorial Masthead Bar with bilingual FR / EN switcher */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b-[1.5px] border-[#0B0B12] pt-7 pb-3">
           <div className="flex flex-1 flex-wrap items-center justify-between gap-x-8 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0B0B12]">
@@ -476,15 +501,15 @@ export default function App() {
           <div
             role="group"
             aria-label="Language / Langue"
-            className="inline-flex items-center border border-[#D4D4D8] bg-white p-0.5"
+            className="glass inline-flex items-center rounded-full p-1"
           >
             <button
               type="button"
               onClick={() => handleLocaleChange('fr')}
               aria-pressed={locale === 'fr'}
-              className={`h-8 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-8 rounded-full px-3.5 text-xs font-medium transition-all duration-300 whitespace-nowrap shrink-0 cursor-pointer ${
                 locale === 'fr'
-                  ? 'bg-[#0B0B12] text-white'
+                  ? 'bg-[#0B0B12] text-white shadow-[0_4px_12px_-4px_rgba(11,11,18,0.5)]'
                   : 'text-[#5E5E63] hover:text-[#0B0B12]'
               }`}
             >
@@ -494,9 +519,9 @@ export default function App() {
               type="button"
               onClick={() => handleLocaleChange('en')}
               aria-pressed={locale === 'en'}
-              className={`h-8 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`h-8 rounded-full px-3.5 text-xs font-medium transition-all duration-300 whitespace-nowrap shrink-0 cursor-pointer ${
                 locale === 'en'
-                  ? 'bg-[#0B0B12] text-white'
+                  ? 'bg-[#0B0B12] text-white shadow-[0_4px_12px_-4px_rgba(11,11,18,0.5)]'
                   : 'text-[#5E5E63] hover:text-[#0B0B12]'
               }`}
             >
@@ -504,6 +529,24 @@ export default function App() {
             </button>
           </div>
         </div>
+
+        {/* Mobile / tablet section shortcuts (the header nav is desktop-only) */}
+        <nav
+          aria-label={ui.navAriaLabel}
+          className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:hidden [&::-webkit-scrollbar]:hidden"
+        >
+          {audioSections.map((sec) => (
+            <a
+              key={sec.id}
+              href={`#${sec.id}`}
+              className={`btn-glass inline-flex h-9 shrink-0 items-center rounded-full px-4 text-xs font-medium whitespace-nowrap ${
+                activeSectionId === sec.id ? 'text-[#2340E8]' : ''
+              }`}
+            >
+              {sec.label}
+            </a>
+          ))}
+        </nav>
 
         {/* SECTION 01: PRÉSENTATION / ABOUT (HERO SPLIT) */}
         <section
@@ -525,28 +568,36 @@ export default function App() {
                 </div>
 
                 <h1 className="mt-4 font-serif text-[clamp(4rem,9vw,7.5rem)] leading-[0.9] tracking-[-0.03em] text-[#0B0B12]">
-                  <span className="block font-light">{profile.firstName}</span>
-                  <span className="-ml-[0.04em] block italic font-black">
-                    {profile.lastName}
-                    <span className="text-[#2340E8]">.</span>
+                  <span className="line-mask">
+                    <span className="font-light" style={delay(80)}>
+                      {profile.firstName}
+                    </span>
+                  </span>
+                  <span className="line-mask -ml-[0.04em] pr-[0.12em]">
+                    <span className="italic font-black" style={delay(220)}>
+                      {profile.lastName}
+                      <span className="dot-pop text-[#2340E8]" style={delay(900)}>
+                        .
+                      </span>
+                    </span>
                   </span>
                 </h1>
 
-                <p className="mt-8 max-w-[36ch] font-serif text-xl font-light leading-[1.5] text-[#0B0B12] sm:text-2xl">
+                <p style={delay(450)} className="fade-up mt-8 max-w-[36ch] font-serif text-xl font-light leading-[1.5] text-[#0B0B12] sm:text-2xl">
                   {profile.headlineLead}
                 </p>
 
-                <p className="mt-5 max-w-[54ch] text-sm leading-relaxed text-[#5E5E63] sm:text-base">
+                <p style={delay(560)} className="fade-up mt-5 max-w-[54ch] text-sm leading-relaxed text-[#5E5E63] sm:text-base">
                   {profile.objective}
                 </p>
               </div>
 
               {/* Vocal CTAs */}
-              <div className="mt-9 flex flex-wrap items-center gap-3.5">
+              <div style={delay(680)} className="fade-up mt-9 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={handleTogglePlay}
-                  className="inline-flex h-12 items-center gap-2.5 bg-[#2340E8] px-6 text-sm font-medium text-white transition-colors hover:bg-[#1A2FC0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-12 items-center gap-2.5 btn-primary rounded-full px-6 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {isLoadingAudio ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -561,7 +612,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleOpenLiveModal}
-                  className="inline-flex h-12 items-center gap-2.5 border border-[#0B0B12] bg-white px-5 text-sm font-medium text-[#0B0B12] transition-colors hover:bg-[#0B0B12] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-12 items-center gap-2.5 btn-glass rounded-full px-5 text-sm font-medium text-[#0B0B12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Mic className="h-4 w-4" />
                   <span>{ui.liveInterview}</span>
@@ -570,8 +621,8 @@ export default function App() {
             </div>
 
             {/* Right Column: Editorial Audio Chapter Studio Console */}
-            <div className="lg:col-span-5">
-              <div className="flex h-full flex-col justify-between border border-[#E4E4E7] bg-white p-6 sm:p-7">
+            <div style={delay(400)} className="fade-up lg:col-span-5">
+              <div className="glass flex h-full flex-col justify-between rounded-[28px] p-5 sm:p-7">
                 <div>
                   <div className="flex items-baseline justify-between border-b border-[#E4E4E7] pb-4">
                     <div>
@@ -625,10 +676,10 @@ export default function App() {
                                 {sec.durationHint}
                               </span>
                               <span
-                                className={`flex h-7 w-7 items-center justify-center border transition-colors ${
+                                className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all duration-300 group-hover:scale-110 ${
                                   isCurrent
-                                    ? 'border-[#2340E8] bg-[#2340E8] text-white'
-                                    : 'border-[#E4E4E7] bg-[#F6F6F7] text-[#0B0B12] group-hover:border-[#2340E8] group-hover:text-[#2340E8]'
+                                    ? 'border-transparent btn-primary'
+                                    : 'border-[#0B0B12]/10 bg-white/80 text-[#0B0B12] group-hover:border-[#2340E8]/40 group-hover:text-[#2340E8]'
                                 }`}
                                 aria-hidden="true"
                               >
@@ -669,7 +720,7 @@ export default function App() {
           </div>
 
           {/* Full-width Editorial Coordinates Strip (below the Hero split) */}
-          <div className="mt-12 grid grid-cols-1 gap-4 border-y-[1.5px] border-[#0B0B12] py-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div data-reveal className="glass mt-12 grid grid-cols-1 gap-4 rounded-3xl px-5 py-4 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
             <button
               type="button"
               onClick={() => handleCopy(profile.email, 'email')}
@@ -727,7 +778,7 @@ export default function App() {
           id="experiences"
           className="border-b border-[#E4E4E7] py-16 lg:py-20"
         >
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-10">
+          <div data-reveal className="flex flex-wrap items-end justify-between gap-4 pb-10">
             <div>
               <p className="font-mono text-xs text-[#2340E8]">02</p>
               <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#0B0B12] sm:text-4xl">
@@ -748,12 +799,14 @@ export default function App() {
           <div
             className={`divide-y divide-[#E4E4E7] border-t border-[#E4E4E7] transition-colors ${
               activeSectionId === 'experiences'
-                ? 'bg-white px-6 -mx-6 border border-[#2340E8]/30'
+                ? 'glass rounded-3xl px-6 -mx-6 ring-1 ring-[#2340E8]/25'
                 : ''
             }`}
           >
-            {experiences.map((exp) => (
+            {experiences.map((exp, i) => (
               <article
+                data-reveal
+                style={delay(i * 90)}
                 key={`${exp.period}-${exp.organization}`}
                 className="grid grid-cols-1 gap-4 py-8 md:grid-cols-12 md:gap-8"
               >
@@ -803,7 +856,7 @@ export default function App() {
           id="formation"
           className="border-b border-[#E4E4E7] py-16 lg:py-20"
         >
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-10">
+          <div data-reveal className="flex flex-wrap items-end justify-between gap-4 pb-10">
             <div>
               <p className="font-mono text-xs text-[#2340E8]">03</p>
               <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#0B0B12] sm:text-4xl">
@@ -824,15 +877,17 @@ export default function App() {
           <div
             className={`grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10 transition-colors ${
               activeSectionId === 'formation'
-                ? 'bg-white p-6 -mx-6 border border-[#2340E8]/30'
+                ? 'glass rounded-3xl p-6 -mx-6 ring-1 ring-[#2340E8]/25'
                 : ''
             }`}
           >
             {/* Left 7 columns: Formation */}
             <div className="lg:col-span-7">
               <div className="divide-y divide-[#E4E4E7] border-t border-[#E4E4E7]">
-                {education.map((edu) => (
+                {education.map((edu, i) => (
                   <article
+                    data-reveal
+                    style={delay(i * 90)}
                     key={`${edu.period}-${edu.school}`}
                     className="grid grid-cols-1 gap-3 py-7 sm:grid-cols-12 sm:gap-6"
                   >
@@ -866,7 +921,7 @@ export default function App() {
             </div>
 
             {/* Right 5 columns: Savoir-faire & Langues */}
-            <div className="space-y-10 border-t border-[#E4E4E7] pt-8 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0">
+            <div data-reveal style={delay(150)} className="space-y-10 border-t border-[#E4E4E7] pt-8 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0">
               <div>
                 <h3 className="font-serif text-xl font-semibold text-[#0B0B12]">
                   {ui.skillsHeading}
@@ -912,7 +967,7 @@ export default function App() {
           id="logiciels"
           className="border-b border-[#E4E4E7] py-16 lg:py-20"
         >
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-10">
+          <div data-reveal className="flex flex-wrap items-end justify-between gap-4 pb-10">
             <div>
               <p className="font-mono text-xs text-[#2340E8]">04</p>
               <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#0B0B12] sm:text-4xl">
@@ -934,20 +989,22 @@ export default function App() {
           </div>
 
           <div
-            className={`grid grid-cols-1 border-t border-l border-[#E4E4E7] sm:grid-cols-2 lg:grid-cols-5 ${
-              activeSectionId === 'logiciels' ? 'ring-1 ring-[#2340E8]/40' : ''
+            className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 ${
+              activeSectionId === 'logiciels' ? 'rounded-3xl ring-1 ring-[#2340E8]/30 ring-offset-8 ring-offset-transparent' : ''
             }`}
           >
-            {softwareTools.map((tool) => (
+            {softwareTools.map((tool, i) => (
               <article
+                data-reveal
+                style={delay(i * 80)}
                 key={tool.name}
-                className="flex flex-col justify-between border-r border-b border-[#E4E4E7] bg-white p-6 transition-colors hover:bg-[#F6F6F7]"
+                className="glass group flex flex-col justify-between rounded-3xl p-5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 sm:p-6"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <span
                       aria-hidden="true"
-                      className="inline-flex h-11 w-11 items-center justify-center border border-[#0B0B12] bg-[#F6F6F7] font-serif text-lg font-semibold tracking-tight text-[#0B0B12]"
+                      className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0B0B12] font-serif text-lg font-semibold tracking-tight text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_8px_20px_-8px_rgba(11,11,18,0.6)] transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-105"
                     >
                       {tool.code}
                     </span>
@@ -967,7 +1024,7 @@ export default function App() {
 
         {/* SECTION 05: CONTACT */}
         <section id="contact" className="py-16 lg:py-20">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-10">
+          <div data-reveal className="flex flex-wrap items-end justify-between gap-4 pb-10">
             <div>
               <p className="font-mono text-xs text-[#2340E8]">05</p>
               <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#0B0B12] sm:text-4xl">
@@ -986,10 +1043,9 @@ export default function App() {
           </div>
 
           <div
-            className={`grid grid-cols-1 gap-10 border bg-white p-8 sm:p-10 lg:grid-cols-12 lg:items-center ${
-              activeSectionId === 'contact'
-                ? 'border-[#2340E8]/50'
-                : 'border-[#E4E4E7]'
+            data-reveal
+            className={`glass grid grid-cols-1 gap-10 rounded-[32px] p-6 sm:p-10 lg:grid-cols-12 lg:items-center ${
+              activeSectionId === 'contact' ? 'ring-1 ring-[#2340E8]/30' : ''
             }`}
           >
             <div className="lg:col-span-7">
@@ -1003,7 +1059,7 @@ export default function App() {
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <a
                   href={`mailto:${profile.email}`}
-                  className="inline-flex h-11 items-center gap-2 bg-[#2340E8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A2FC0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0"
+                  className="inline-flex h-11 items-center gap-2 btn-primary rounded-full px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0"
                 >
                   <Mail className="h-4 w-4" />
                   <span>{ui.sendEmail}</span>
@@ -1012,7 +1068,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleOpenLiveModal}
-                  className="inline-flex h-11 items-center gap-2 border border-[#0B0B12] bg-white px-5 text-sm font-medium text-[#0B0B12] transition-colors hover:bg-[#0B0B12] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-11 items-center gap-2 btn-glass rounded-full px-5 text-sm font-medium text-[#0B0B12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Mic className="h-4 w-4" />
                   <span>{ui.askOutLoud}</span>
@@ -1035,7 +1091,7 @@ export default function App() {
                   type="button"
                   onClick={() => handleCopy(profile.email, 'email')}
                   aria-label={ui.copyEmailAria}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E4E7] text-[#5E5E63] transition-colors hover:border-[#0B0B12] hover:text-[#0B0B12] cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center btn-glass rounded-full text-[#5E5E63] cursor-pointer"
                 >
                   {copiedField === 'email' ? (
                     <Check className="h-4 w-4 text-[#2340E8]" />
@@ -1059,7 +1115,7 @@ export default function App() {
                   type="button"
                   onClick={() => handleCopy(profile.phone, 'phone')}
                   aria-label={ui.copyPhoneAria}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E4E7] text-[#5E5E63] transition-colors hover:border-[#0B0B12] hover:text-[#0B0B12] cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center btn-glass rounded-full text-[#5E5E63] cursor-pointer"
                 >
                   {copiedField === 'phone' ? (
                     <Check className="h-4 w-4 text-[#2340E8]" />
@@ -1079,7 +1135,7 @@ export default function App() {
                 <a
                   href={profile.pdfUrl}
                   download="CV_Joseph_Achard.pdf"
-                  className="inline-flex h-10 items-center gap-1.5 border border-[#E4E4E7] px-3 text-xs font-medium text-[#0B0B12] transition-colors hover:border-[#0B0B12] whitespace-nowrap shrink-0"
+                  className="inline-flex h-10 items-center gap-1.5 btn-glass rounded-full px-3 text-xs font-medium text-[#0B0B12] whitespace-nowrap shrink-0"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>PDF</span>
@@ -1091,7 +1147,7 @@ export default function App() {
       </main>
 
       {/* Quiet Editorial Footer */}
-      <footer className="border-t-[1.5px] border-[#0B0B12] bg-white">
+      <footer className="relative z-10 mt-8 border-t border-[#0B0B12]/10 bg-white/60 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-[#5E5E63]">
           <p>{ui.footerCopyright}</p>
           <a
@@ -1162,10 +1218,10 @@ function SectionAudioButton({
     <button
       type="button"
       onClick={() => onClick(sectionId)}
-      className={`inline-flex h-10 items-center gap-2 border px-4 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer ${
+      className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer ${
         isCurrent
-          ? 'border-[#2340E8] bg-[#2340E8] text-white hover:bg-[#1A2FC0]'
-          : 'border-[#D4D4D8] bg-white text-[#0B0B12] hover:border-[#2340E8] hover:text-[#2340E8]'
+          ? 'btn-primary'
+          : 'btn-glass'
       }`}
     >
       {isCurrentLoading ? (
