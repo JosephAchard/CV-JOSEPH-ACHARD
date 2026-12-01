@@ -77,6 +77,7 @@ export interface UiCopy {
   copyPhoneAria: string;
   sectionExperiences: string;
   sectionEducationAndSkills: string;
+  sectionEducation: string;
   skillsHeading: string;
   languagesHeading: string;
   sectionSoftware: string;
@@ -410,7 +411,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
     {
       id: 'logiciels',
       index: '04',
-      label: 'Logiciels',
+      label: 'Savoir-faire',
       shortTitle: 'Suite Adobe & savoir-faire',
       durationHint: '~20 s',
       speechText:
@@ -457,7 +458,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
     {
       id: 'logiciels',
       index: '04',
-      label: 'Software',
+      label: 'Skills',
       shortTitle: 'Adobe Suite & skills',
       durationHint: '~19 s',
       speechText:
@@ -500,34 +501,35 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     listenCv: 'Écouter mon CV',
     pauseReading: 'Mettre la lecture en pause',
     pauseShort: 'Mettre en pause',
-    liveInterview: 'Entretien vocal en direct',
-    askOutLoud: 'Poser une question à l’oral',
-    vocalSummaryTitle: 'Sommaire vocal',
-    vocalSummarySubtitle: 'Lecture par section · Voix naturelle',
+    liveInterview: 'Poser une question à voix haute',
+    askOutLoud: 'Parler à mon CV',
+    vocalSummaryTitle: 'Écouter mon CV',
+    vocalSummarySubtitle: 'Cinq chapitres lus à voix haute, environ 1 min 40.',
     chaptersCount: '5 chapitres',
     printableVersion: 'Version imprimable',
-    downloadPdf: 'Télécharger le CV (PDF)',
+    downloadPdf: 'Télécharger le PDF',
     openOriginalPdf: 'Ouvrir le PDF original',
     copied: 'Copié',
     copyEmailAria: "Copier l'adresse e-mail",
     copyPhoneAria: 'Copier le numéro de téléphone',
     sectionExperiences: 'Expériences',
     sectionEducationAndSkills: 'Formation & savoir-faire',
+    sectionEducation: 'Formation',
     skillsHeading: 'Savoir-faire',
     languagesHeading: 'Langues',
-    sectionSoftware: 'Logiciels',
+    sectionSoftware: 'Outils',
     softwareSubtitle:
       'Suite Adobe Creative Cloud · Identité visuelle, édition print, montage vidéo et motion design.',
     sectionContact: 'Contact',
     contactBody:
-      'Disponible pour échanger autour d’une alternance ou d’un stage en communication et marketing à Paris. N’hésitez pas à m’écrire, m’appeler ou poser directement vos questions lors d’un entretien vocal en direct.',
+      'Je cherche une alternance ou un stage en communication / marketing à Paris. Écrivez-moi, appelez-moi, ou posez-moi vos questions à voix haute : mon CV vous répond.',
     sendEmail: 'Envoyer un e-mail',
     emailLabel: 'E-mail',
     phoneLabel: 'Téléphone',
     locationLabel: 'Localisation',
-    listenSection: 'Écouter cette section',
+    listenSection: 'Écouter',
     loadingAudio: 'Chargement...',
-    footerCopyright: '© 2026 Joseph Achard · Master 1 Communication, EFAP Paris',
+    footerCopyright: '© 2026 Joseph Achard',
     backToTop: 'Haut de page',
     player: {
       ariaLabel: 'Lecteur audio du CV',
@@ -548,7 +550,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       genericAudioError: 'Impossible de lire cette section audio.',
     },
     live: {
-      kicker: 'Entretien vocal interactif · FR / EN',
+      kicker: 'Entretien vocal, en français ou en anglais',
       title: 'Échanger en direct avec le CV de Joseph Achard',
       closeAria: "Fermer l'entretien vocal",
       subtitle:
@@ -588,34 +590,35 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     listenCv: 'Listen to my CV',
     pauseReading: 'Pause playback',
     pauseShort: 'Pause',
-    liveInterview: 'Live voice interview',
-    askOutLoud: 'Ask a question aloud',
-    vocalSummaryTitle: 'Audio chapters',
-    vocalSummarySubtitle: 'Section-by-section narration · Natural voice',
+    liveInterview: 'Ask a question out loud',
+    askOutLoud: 'Talk to my CV',
+    vocalSummaryTitle: 'Listen to my CV',
+    vocalSummarySubtitle: 'Five chapters read aloud, about 1 min 35.',
     chaptersCount: '5 chapters',
     printableVersion: 'Printable version',
-    downloadPdf: 'Download CV (PDF)',
+    downloadPdf: 'Download the PDF',
     openOriginalPdf: 'Open original PDF',
     copied: 'Copied',
     copyEmailAria: 'Copy email address',
     copyPhoneAria: 'Copy phone number',
     sectionExperiences: 'Experience',
     sectionEducationAndSkills: 'Education & expertise',
+    sectionEducation: 'Education',
     skillsHeading: 'Expertise',
     languagesHeading: 'Languages',
-    sectionSoftware: 'Software',
+    sectionSoftware: 'Tools',
     softwareSubtitle:
       'Adobe Creative Cloud · Visual identity, editorial print, video editing, and motion design.',
     sectionContact: 'Contact',
     contactBody:
-      'Available to discuss an apprenticeship or internship in communication and marketing in Paris. Feel free to write, call, or start a live voice conversation directly with my CV.',
+      'I am looking for an apprenticeship or internship in communication / marketing in Paris. Email me, call me, or ask your questions out loud: my CV answers.',
     sendEmail: 'Send an email',
     emailLabel: 'Email',
     phoneLabel: 'Phone',
     locationLabel: 'Location',
-    listenSection: 'Listen to section',
+    listenSection: 'Listen',
     loadingAudio: 'Loading...',
-    footerCopyright: '© 2026 Joseph Achard · Master 1 Communication, EFAP Paris',
+    footerCopyright: '© 2026 Joseph Achard',
     backToTop: 'Back to top',
     player: {
       ariaLabel: 'CV audio player',
@@ -636,7 +639,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       genericAudioError: 'Unable to play this audio section.',
     },
     live: {
-      kicker: 'Interactive voice interview · EN / FR',
+      kicker: 'Voice interview, in English or French',
       title: 'Speak live with Joseph Achard’s CV',
       closeAria: 'Close voice interview',
       subtitle:

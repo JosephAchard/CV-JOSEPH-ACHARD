@@ -108,23 +108,6 @@
       0 16px 34px -10px rgba(35, 64, 232, 0.65);
   }
 
-  /* Moving light sheen across glass buttons on hover */
-  .btn-primary::after,
-  .btn-glass::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
-    transform: translateX(-120%);
-    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    pointer-events: none;
-  }
-  .btn-primary:hover::after,
-  .btn-glass:hover::after {
-    transform: translateX(120%);
-  }
-
   .btn-primary:active,
   .btn-glass:active {
     transform: translateY(0) scale(0.97);
@@ -136,54 +119,26 @@
   }
 }
 
-/* Soft drifting colour fields behind the glass */
-.ambient {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.ambient span {
+/* Blue "sound" disc behind the chapter panel: it is what the glass refracts,
+   and it breathes only while the CV is being read aloud */
+.sound-disc {
   position: absolute;
+  z-index: 0;
+  width: 78%;
+  aspect-ratio: 1;
+  top: -6%;
+  right: -10%;
   border-radius: 9999px;
-  filter: blur(90px);
-  opacity: 0.55;
-  will-change: transform;
+  background: radial-gradient(circle at 35% 35%, #6F84F6 0%, #2340E8 45%, #1A2FC0 70%, transparent 71%);
+  opacity: 0.9;
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.ambient span:nth-child(1) {
-  width: 46vmax;
-  height: 46vmax;
-  top: -18vmax;
-  right: -12vmax;
-  background: radial-gradient(circle, rgba(35, 64, 232, 0.38), transparent 65%);
-  animation: drift1 26s ease-in-out infinite alternate;
+.sound-disc.is-playing {
+  animation: breathe 2.4s ease-in-out infinite;
 }
-.ambient span:nth-child(2) {
-  width: 38vmax;
-  height: 38vmax;
-  bottom: -16vmax;
-  left: -14vmax;
-  background: radial-gradient(circle, rgba(120, 140, 255, 0.35), transparent 65%);
-  animation: drift2 32s ease-in-out infinite alternate;
-}
-.ambient span:nth-child(3) {
-  width: 28vmax;
-  height: 28vmax;
-  top: 40%;
-  left: 45%;
-  background: radial-gradient(circle, rgba(190, 200, 255, 0.45), transparent 65%);
-  animation: drift3 38s ease-in-out infinite alternate;
-}
-
-@keyframes drift1 {
-  to { transform: translate(-14vmax, 18vmax) scale(1.12); }
-}
-@keyframes drift2 {
-  to { transform: translate(18vmax, -12vmax) scale(1.08); }
-}
-@keyframes drift3 {
-  to { transform: translate(-22vmax, -16vmax) scale(0.9); }
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
 }
 
 @keyframes glassIn {
@@ -201,22 +156,7 @@
   animation: fadeIn 0.3s ease-out both;
 }
 
-/* ---------- Scroll reveal & hero entrance ---------- */
-[data-reveal] {
-  opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
-    translate 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-  /* stagger only the reveal; hover lifts (translate) react instantly */
-  transition-delay: var(--d, 0ms), var(--d, 0ms), 0ms;
-}
-[data-reveal].is-visible {
-  opacity: 1;
-  transform: none;
-}
-
+/* ---------- Hero load sequence (the page's one orchestrated motion) ---------- */
 .line-mask {
   display: block;
   overflow-y: clip;
@@ -282,12 +222,11 @@
     animation: none;
     transform: scaleY(0.7);
   }
-  .ambient span,
+  .sound-disc,
   .animate-glass-in,
   .animate-fade-in {
     animation: none;
   }
-  [data-reveal],
   .fade-up {
     opacity: 1;
     transform: none;
@@ -300,9 +239,7 @@
     animation: none;
   }
   .btn-primary,
-  .btn-glass,
-  .btn-primary::after,
-  .btn-glass::after {
+  .btn-glass {
     transition: none;
   }
 }
