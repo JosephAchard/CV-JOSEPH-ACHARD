@@ -5,8 +5,10 @@ import {
   Download,
   Loader2,
   Mail,
+  MapPin,
   Mic,
   Pause,
+  Phone,
   Play,
   Volume2,
 } from 'lucide-react';
@@ -621,36 +623,39 @@ export default function App() {
           </div>
         </section>
 
-        {/* Contact line, as under the name on the printed CV */}
-        <div className="grid grid-cols-1 gap-x-8 gap-y-2 border-y border-[#0B0B12] py-4 text-sm sm:grid-cols-3">
+        {/* Contact pills: copy the e-mail, call, see where Joseph is based */}
+        <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
             onClick={() => handleCopy(profile.email, 'email')}
             title={ui.copyEmailAria}
-            className="flex items-center gap-2 text-left transition-colors hover:text-[#2340E8] cursor-pointer"
+            className="btn-glass inline-flex h-11 min-w-0 max-w-full items-center gap-2 rounded-full px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer"
           >
-            <span className="truncate">{profile.email}</span>
-            {copiedField === 'email' && (
-              <span className="text-xs text-[#2340E8]">{ui.copied}</span>
+            {copiedField === 'email' ? (
+              <Check className="h-4 w-4 shrink-0 text-[#2340E8]" />
+            ) : (
+              <Mail className="h-4 w-4 shrink-0 text-[#5E5E63]" />
             )}
+            <span className="truncate">
+              {copiedField === 'email' ? ui.copied : profile.email}
+            </span>
           </button>
-          <button
-            type="button"
-            onClick={() => handleCopy(profile.phone, 'phone')}
-            title={ui.copyPhoneAria}
-            className="flex items-center gap-2 text-left tabular-nums transition-colors hover:text-[#2340E8] sm:justify-center cursor-pointer"
+          <a
+            href={`tel:${profile.phoneHref}`}
+            className="btn-glass inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8]"
           >
+            <Phone className="h-4 w-4 shrink-0 text-[#5E5E63]" />
             <span>{profile.phone}</span>
-            {copiedField === 'phone' && (
-              <span className="text-xs text-[#2340E8]">{ui.copied}</span>
-            )}
-          </button>
-          <p className="sm:text-right">{profile.location}</p>
+          </a>
+          <span className="glass inline-flex h-11 items-center gap-2 rounded-full px-4 text-sm text-[#37373D]">
+            <MapPin className="h-4 w-4 shrink-0 text-[#5E5E63]" />
+            <span>{profile.location}</span>
+          </span>
         </div>
 
         {/* THE CV BODY: same two columns as the printed page */}
-        <div className="grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-7 lg:border-r lg:border-[#0B0B12] lg:pr-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-x-16">
+          <div className="lg:col-span-7">
             <section id="experiences" className="pt-14 lg:pt-16">
               <SectionHeading
                 title={ui.sectionExperiences}
@@ -717,7 +722,7 @@ export default function App() {
             </section>
           </div>
 
-          <aside className="space-y-14 pt-16 lg:col-span-5 lg:pl-12">
+          <aside className="space-y-14 pt-16 lg:col-span-5 lg:pl-4">
             <section id="logiciels">
               <SectionHeading
                 title={ui.skillsHeading}
@@ -765,7 +770,7 @@ export default function App() {
         {/* CONTACT: the motto from the CV, then the ways to reach Joseph */}
         <section
           id="contact"
-          className="mt-20 border-t border-[#0B0B12] pt-14 pb-20 lg:mt-24 lg:pt-16"
+          className="pt-28 pb-24 lg:pt-36"
         >
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
@@ -777,7 +782,7 @@ export default function App() {
               </p>
             </div>
 
-            <div className="lg:col-span-5 lg:pl-12">
+            <div className="lg:col-span-5 lg:pl-20">
               <SectionHeading
                 title={ui.sectionContact}
                 locale={locale}
@@ -793,7 +798,7 @@ export default function App() {
                   <dd className="mt-0.5 flex items-center gap-2">
                     <a
                       href={`mailto:${profile.email}`}
-                      className="font-medium underline decoration-[#0B0B12]/20 underline-offset-4 transition-colors hover:text-[#2340E8] hover:decoration-[#2340E8]"
+                      className="font-medium transition-colors hover:text-[#2340E8]"
                     >
                       {profile.email}
                     </a>
@@ -816,7 +821,7 @@ export default function App() {
                   <dd className="mt-0.5 flex items-center gap-2">
                     <a
                       href={`tel:${profile.phoneHref}`}
-                      className="font-medium tabular-nums underline decoration-[#0B0B12]/20 underline-offset-4 transition-colors hover:text-[#2340E8] hover:decoration-[#2340E8]"
+                      className="font-medium tabular-nums transition-colors hover:text-[#2340E8]"
                     >
                       {profile.phone}
                     </a>
@@ -858,7 +863,7 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="border-t border-[#0B0B12]/10">
+      <footer>
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-5 py-8 text-[13px] text-[#5E5E63] sm:px-8">
           <p>{ui.footerCopyright}</p>
           <a href="#presentation" className="transition-colors hover:text-[#0B0B12]">
