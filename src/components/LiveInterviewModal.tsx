@@ -518,19 +518,19 @@ export function LiveInterviewModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="live-interview-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0B12]/55 p-4 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col border border-[#DCDAD2] bg-[#FAF9F6] shadow-2xl">
+      <div className="flex max-h-[88vh] w-full max-w-2xl flex-col border border-[#D4D4D8] bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-[#E4E2DC] px-6 py-4">
+        <div className="flex items-center justify-between gap-4 border-b border-[#E4E4E7] px-6 py-4">
           <div>
-            <p className="font-mono text-xs text-[#2342B8]">{copy.kicker}</p>
+            <p className="font-mono text-xs text-[#2340E8]">{copy.kicker}</p>
             <h2
               id="live-interview-title"
-              className="font-serif text-xl font-semibold text-[#141413]"
+              className="font-serif text-xl font-semibold text-[#0B0B12]"
             >
               {copy.title}
             </h2>
@@ -539,21 +539,21 @@ export function LiveInterviewModal({
             type="button"
             onClick={onClose}
             aria-label={copy.closeAria}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-[#5C5B57] transition-colors hover:bg-[#ECEAE3] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-[#5E5E63] transition-colors hover:bg-[#EEEEF0] hover:text-[#0B0B12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Live Acoustic Stage */}
-        <div className="border-b border-[#E4E2DC] bg-white px-6 py-6">
+        <div className="border-b border-[#E4E4E7] bg-white px-6 py-6">
           <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
             <div className="flex items-center gap-4">
               <div
                 className={`flex h-14 w-14 shrink-0 items-center justify-center border transition-colors ${
                   status === 'connected'
-                    ? 'border-[#2342B8] bg-[#2342B8] text-white'
-                    : 'border-[#DCDAD2] bg-[#FAF9F6] text-[#141413]'
+                    ? 'border-[#2340E8] bg-[#2340E8] text-white'
+                    : 'border-[#D4D4D8] bg-[#F6F6F7] text-[#0B0B12]'
                 }`}
               >
                 {status === 'connecting' ? (
@@ -567,10 +567,10 @@ export function LiveInterviewModal({
                 )}
               </div>
               <div>
-                <p className="text-sm font-semibold text-[#141413]">
+                <p className="text-sm font-semibold text-[#0B0B12]">
                   {statusText}
                 </p>
-                <p className="mt-0.5 text-xs text-[#5C5B57]">{copy.subtitle}</p>
+                <p className="mt-0.5 text-xs text-[#5E5E63]">{copy.subtitle}</p>
               </div>
             </div>
 
@@ -590,7 +590,7 @@ export function LiveInterviewModal({
                   <span
                     key={idx}
                     className={`w-1 transition-transform duration-150 ${
-                      status === 'connected' ? 'bg-[#2342B8]' : 'bg-[#DCDAD2]'
+                      status === 'connected' ? 'bg-[#2340E8]' : 'bg-[#D4D4D8]'
                     } ${
                       isModelSpeaking
                         ? idx % 2 === 0
@@ -614,7 +614,7 @@ export function LiveInterviewModal({
                 <button
                   type="button"
                   onClick={() => void startConversation(interviewLang)}
-                  className="inline-flex h-11 items-center gap-2 bg-[#2342B8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-11 items-center gap-2 bg-[#2340E8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A2FC0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Mic className="h-4 w-4" />
                   {copy.startBtn}
@@ -625,7 +625,7 @@ export function LiveInterviewModal({
                     type="button"
                     onClick={() => setIsMuted((m) => !m)}
                     disabled={status === 'connecting' || !streamRef.current}
-                    className="inline-flex h-11 items-center gap-2 border border-[#141413] bg-white px-4 text-sm font-medium text-[#141413] transition-colors hover:bg-[#F3F2EC] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                    className="inline-flex h-11 items-center gap-2 border border-[#0B0B12] bg-white px-4 text-sm font-medium text-[#0B0B12] transition-colors hover:bg-[#F2F2F4] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
                   >
                     {isMuted ? (
                       <>
@@ -656,7 +656,7 @@ export function LiveInterviewModal({
             <div
               role="group"
               aria-label={copy.languageLabel}
-              className="inline-flex items-center border border-[#DCDAD2] bg-[#FAF9F6] p-0.5"
+              className="inline-flex items-center border border-[#D4D4D8] bg-[#F6F6F7] p-0.5"
             >
               <button
                 type="button"
@@ -664,8 +664,8 @@ export function LiveInterviewModal({
                 aria-pressed={interviewLang === 'fr'}
                 className={`h-9 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   interviewLang === 'fr'
-                    ? 'bg-[#141413] text-white'
-                    : 'text-[#5C5B57] hover:text-[#141413]'
+                    ? 'bg-[#0B0B12] text-white'
+                    : 'text-[#5E5E63] hover:text-[#0B0B12]'
                 }`}
               >
                 Français
@@ -676,8 +676,8 @@ export function LiveInterviewModal({
                 aria-pressed={interviewLang === 'en'}
                 className={`h-9 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   interviewLang === 'en'
-                    ? 'bg-[#141413] text-white'
-                    : 'text-[#5C5B57] hover:text-[#141413]'
+                    ? 'bg-[#0B0B12] text-white'
+                    : 'text-[#5E5E63] hover:text-[#0B0B12]'
                 }`}
               >
                 English
@@ -694,8 +694,8 @@ export function LiveInterviewModal({
         </div>
 
         {/* Quick prompt triggers when connected */}
-        <div className="border-b border-[#E4E2DC] px-6 py-4">
-          <p className="text-xs font-medium text-[#5C5B57]">
+        <div className="border-b border-[#E4E4E7] px-6 py-4">
+          <p className="text-xs font-medium text-[#5E5E63]">
             {copy.quickQuestionsLabel}{' '}
             {status !== 'connected'
               ? copy.quickQuestionsHintIdle
@@ -708,7 +708,7 @@ export function LiveInterviewModal({
                 type="button"
                 disabled={status !== 'connected'}
                 onClick={() => sendQuickQuestion(q)}
-                className="border border-[#DCDAD2] bg-white px-3 py-1.5 text-left text-xs text-[#141413] transition-colors hover:border-[#2342B8] hover:text-[#2342B8] disabled:opacity-45 disabled:hover:border-[#DCDAD2] disabled:hover:text-[#141413] cursor-pointer disabled:cursor-not-allowed"
+                className="border border-[#D4D4D8] bg-white px-3 py-1.5 text-left text-xs text-[#0B0B12] transition-colors hover:border-[#2340E8] hover:text-[#2340E8] disabled:opacity-45 disabled:hover:border-[#D4D4D8] disabled:hover:text-[#0B0B12] cursor-pointer disabled:cursor-not-allowed"
               >
                 {q}
               </button>
@@ -719,7 +719,7 @@ export function LiveInterviewModal({
         {/* Live Transcript Feed */}
         <div className="flex-1 overflow-y-auto px-6 py-5">
           {transcripts.length === 0 ? (
-            <div className="py-6 text-center text-sm text-[#5C5B57]">
+            <div className="py-6 text-center text-sm text-[#5E5E63]">
               {copy.transcriptEmpty}
             </div>
           ) : (
@@ -727,20 +727,20 @@ export function LiveInterviewModal({
               {transcripts.map((entry) => (
                 <div
                   key={entry.id}
-                  className="border-b border-[#EAE8E1] pb-3 last:border-b-0"
+                  className="border-b border-[#EEEEF0] pb-3 last:border-b-0"
                 >
                   <p
                     className={`text-xs font-medium ${
                       entry.speaker === 'assistant'
-                        ? 'text-[#2342B8]'
-                        : 'text-[#5C5B57]'
+                        ? 'text-[#2340E8]'
+                        : 'text-[#5E5E63]'
                     }`}
                   >
                     {entry.speaker === 'assistant'
                       ? copy.speakerAssistant
                       : copy.speakerUser}
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#141413]">
+                  <p className="mt-1 text-sm leading-relaxed text-[#0B0B12]">
                     {entry.text}
                   </p>
                 </div>

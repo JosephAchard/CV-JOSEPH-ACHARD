@@ -30,15 +30,12 @@ export interface EducationItem {
   degree: string;
   school: string;
   location: string;
-  detail: string;
+  detail?: string;
 }
 
 export interface SoftwareItem {
   code: string;
   name: string;
-  category: string;
-  description: string;
-  application: string;
 }
 
 export interface ProfileCopy {
@@ -162,7 +159,7 @@ export const CV_PROFILE_BY_LOCALE: Record<Locale, ProfileCopy> = {
     motto: '« Curieux, rigoureux, engagé. »',
     location: 'Paris 6e',
     country: 'France',
-    mobility: 'Paris 6e · Mobilité Île-de-France',
+    mobility: 'Paris 6e',
   },
   en: {
     ...SHARED_CONTACT,
@@ -175,7 +172,7 @@ export const CV_PROFILE_BY_LOCALE: Record<Locale, ProfileCopy> = {
     motto: '“Curious, rigorous, committed.”',
     location: 'Paris 6th',
     country: 'France',
-    mobility: 'Paris 6th · Greater Paris mobility',
+    mobility: 'Paris 6th',
   },
 };
 
@@ -188,10 +185,7 @@ export const EXPERIENCES_BY_LOCALE: Record<Locale, ExperienceItem[]> = {
       location: 'Paris',
       summary:
         'Portraits de collaborateurs pendant la Coupe du monde 2026.',
-      highlights: [
-        'Conception éditoriale et mise en valeur des équipes internes',
-        'Production de formats portraits rythmés par un temps fort médias & sport',
-      ],
+      highlights: [],
     },
     {
       period: '2025',
@@ -200,10 +194,7 @@ export const EXPERIENCES_BY_LOCALE: Record<Locale, ExperienceItem[]> = {
       location: 'Avril – juin',
       summary:
         'Visuels GoodBarber pour de nouveaux secteurs, adaptation des identités graphiques, cohérence des interfaces.',
-      highlights: [
-        "Déclinaison d'univers visuels sur mesure pour des applications mobiles et web",
-        'Harmonisation des grilles, typographies et composants graphiques',
-      ],
+      highlights: [],
     },
     {
       period: '2023–24',
@@ -212,22 +203,15 @@ export const EXPERIENCES_BY_LOCALE: Record<Locale, ExperienceItem[]> = {
       location: 'Ajaccio',
       summary:
         "Supports print et digital, contraintes clients et délais, vie d'une structure créative.",
-      highlights: [
-        'Création de supports de communication imprimés et numériques',
-        'Travail direct sur briefs clients avec respect strict des plannings',
-      ],
+      highlights: [],
     },
     {
       period: 'Dès 2019',
       organization: "Jobs d'été",
-      role: 'Cappai Jet & Il Gelato',
-      location: 'Ajaccio',
+      role: 'Ajaccio',
       summary:
-        'Accueil client, écoute, réactivité dans des environnements saisonniers exigeants.',
-      highlights: [
-        'Sens du service, gestion de forte affluence et relationnel client',
-        'Autonomie, esprit d’équipe et sang-froid opérationnel',
-      ],
+        'Cappai Jet, Il Gelato : accueil client, écoute, réactivité.',
+      highlights: [],
     },
   ],
   en: [
@@ -238,10 +222,7 @@ export const EXPERIENCES_BY_LOCALE: Record<Locale, ExperienceItem[]> = {
       location: 'Paris',
       summary:
         'Employee portraits produced during the 2026 FIFA World Cup.',
-      highlights: [
-        'Editorial storytelling spotlighting internal teams across the broadcast group',
-        'Portrait formats paced around a major live sports and media moment',
-      ],
+      highlights: [],
     },
     {
       period: '2025',
@@ -250,10 +231,7 @@ export const EXPERIENCES_BY_LOCALE: Record<Locale, ExperienceItem[]> = {
       location: 'April – June',
       summary:
         'GoodBarber visuals for new industry verticals, brand identity adaptation, and UI consistency.',
-      highlights: [
-        'Bespoke visual systems adapted for mobile and web application templates',
-        'Harmonized layout grids, typography, and interface components',
-      ],
+      highlights: [],
     },
     {
       period: '2023–24',
@@ -262,22 +240,15 @@ export const EXPERIENCES_BY_LOCALE: Record<Locale, ExperienceItem[]> = {
       location: 'Ajaccio',
       summary:
         'Print and digital deliverables, client constraints and deadlines, hands-on life inside a creative studio.',
-      highlights: [
-        'Designed multi-channel print and digital communication assets',
-        'Delivered directly on client briefs under tight production timelines',
-      ],
+      highlights: [],
     },
     {
       period: 'Since 2019',
       organization: 'Summer Jobs',
-      role: 'Cappai Jet & Il Gelato',
-      location: 'Ajaccio',
+      role: 'Ajaccio',
       summary:
-        'Customer service, active listening, and responsiveness in fast-paced seasonal environments.',
-      highlights: [
-        'Strong hospitality mindset and calm handling of peak seasonal traffic',
-        'Autonomy, teamwork, and day-to-day operational reliability',
-      ],
+        'Cappai Jet, Il Gelato: customer service, active listening, responsiveness.',
+      highlights: [],
     },
   ],
 };
@@ -289,24 +260,18 @@ export const EDUCATION_BY_LOCALE: Record<Locale, EducationItem[]> = {
       degree: 'Master 1 Communication, Full English',
       school: 'EFAP',
       location: 'Paris',
-      detail:
-        'Stratégie de marque, communication corporate et digitale, cursus intégralement enseigné en anglais.',
     },
     {
       period: '2022–25',
       degree: 'Bachelor Design graphique',
       school: 'ESDAC',
       location: 'Aix-en-Provence',
-      detail:
-        'Identité visuelle, direction artistique, édition, typographie, création numérique et motion design.',
     },
     {
       period: '2019–22',
-      degree: "Baccalauréat, option Histoire de l'art",
+      degree: "Bac, option Histoire de l'art",
       school: 'Lycée Fesch',
       location: 'Ajaccio',
-      detail:
-        "Culture visuelle, analyse d'œuvres et sensibilité éditoriale.",
     },
   ],
   en: [
@@ -315,24 +280,18 @@ export const EDUCATION_BY_LOCALE: Record<Locale, EducationItem[]> = {
       degree: 'Master 1 in Communication, Full English Track',
       school: 'EFAP',
       location: 'Paris',
-      detail:
-        'Brand strategy, corporate and digital communication, taught entirely in English.',
     },
     {
       period: '2022–25',
       degree: 'Bachelor in Graphic Design',
       school: 'ESDAC',
       location: 'Aix-en-Provence',
-      detail:
-        'Visual identity, art direction, editorial print, typography, digital design, and motion graphics.',
     },
     {
       period: '2019–22',
       degree: 'French Baccalauréat, Art History Specialization',
       school: 'Lycée Fesch',
       location: 'Ajaccio',
-      detail:
-        'Visual culture, art analysis, and editorial sensibility.',
     },
   ],
 };
@@ -342,84 +301,44 @@ export const SOFTWARE_TOOLS_BY_LOCALE: Record<Locale, SoftwareItem[]> = {
     {
       code: 'Ps',
       name: 'Photoshop',
-      category: 'Retouche & Direction visuelle',
-      description:
-        'Retouche photographique, photomontage éditorial et habillage de visuels destinés aux réseaux sociaux et campagnes digitales.',
-      application: 'Portraits collaborateurs & visuels de marque',
     },
     {
       code: 'Ai',
       name: 'Illustrator',
-      category: 'Identité & Vectoriel',
-      description:
-        'Conception de logotypes, systèmes iconographiques, illustrations vectorielles et déclinaisons de chartes graphiques.',
-      application: 'Identités visuelles & adaptations GoodBarber',
     },
     {
       code: 'Id',
       name: 'InDesign',
-      category: 'Édition & Print',
-      description:
-        'Mise en page éditoriale, grilles typographiques, dossiers de présentation, brochures et supports imprimés prêts pour fabrication.',
-      application: 'Supports print & travaux éditoriaux',
     },
     {
       code: 'Pr',
       name: 'Premiere Pro',
-      category: 'Montage vidéo',
-      description:
-        'Montage narratif, rythme éditorial, étalonnage et formats vidéo courts pensés pour la communication interne et digitale.',
-      application: 'Contenus vidéo & portraits filmés',
     },
     {
       code: 'Ae',
       name: 'After Effects',
-      category: 'Motion design',
-      description:
-        'Animation typographique, habillage graphique, transitions fluides et micro-animations au service de la narration de marque.',
-      application: 'Habillage motion & capsules sociales',
     },
   ],
   en: [
     {
       code: 'Ps',
       name: 'Photoshop',
-      category: 'Retouching & Art Direction',
-      description:
-        'Photo retouching, editorial compositing, and campaign visual assets crafted for social media and digital channels.',
-      application: 'Employee portraits & brand visuals',
     },
     {
       code: 'Ai',
       name: 'Illustrator',
-      category: 'Identity & Vector',
-      description:
-        'Logo design, icon systems, custom vector illustration, and scalable brand guideline adaptations.',
-      application: 'Visual identities & GoodBarber themes',
     },
     {
       code: 'Id',
       name: 'InDesign',
-      category: 'Editorial & Print',
-      description:
-        'Editorial layouts, typographic grids, pitch decks, brochures, and print-ready publication design.',
-      application: 'Print collateral & editorial systems',
     },
     {
       code: 'Pr',
       name: 'Premiere Pro',
-      category: 'Video Editing',
-      description:
-        'Narrative editing, pacing, color grading, and short-form video tailored for internal and digital communication.',
-      application: 'Video storytelling & filmed portraits',
     },
     {
       code: 'Ae',
       name: 'After Effects',
-      category: 'Motion Design',
-      description:
-        'Kinetic typography, branded graphic overlays, fluid transitions, and motion assets that elevate brand stories.',
-      application: 'Motion packaging & social clips',
     },
   ],
 };
@@ -448,13 +367,13 @@ export const LANGUAGES_BY_LOCALE: Record<
   Array<{ name: string; level: string }>
 > = {
   fr: [
-    { name: 'Français', level: 'Langue maternelle' },
-    { name: 'Anglais', level: 'Courant — Master Full English' },
+    { name: 'Français', level: 'Maternelle' },
+    { name: 'Anglais', level: 'Courant' },
     { name: 'Italien', level: 'Notions' },
   ],
   en: [
     { name: 'French', level: 'Native' },
-    { name: 'English', level: 'Fluent — Full English Master' },
+    { name: 'English', level: 'Fluent' },
     { name: 'Italian', level: 'Basic' },
   ],
 };

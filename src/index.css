@@ -1,15 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Playfair Display", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-cobalt: #2342B8;
-  --color-cobalt-dark: #1A318C;
-  --color-paper: #FAF9F6;
-  --color-ink: #141413;
-  --color-muted: #5C5B57;
-  --color-hairline: #E4E2DC;
+  /* Typography and palette taken from the printed CV (CV_Joseph_Achard.pdf) */
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  /* The CV has no monospace: dates and labels use Inter with tabular figures */
+  --font-mono: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --color-cobalt: #2340E8;
+  --color-cobalt-dark: #1A2FC0;
+  --color-paper: #FFFFFF;
+  --color-ink: #0B0B12;
+  --color-body: #37373D;
+  --color-muted: #5E5E63;
+  --color-faint: #919194;
+  --color-hairline: #E4E4E7;
 }
 
 @layer base {
@@ -22,6 +26,11 @@
 
   h1, h2, h3 {
     text-wrap: balance;
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
   }
 }
 

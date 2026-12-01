@@ -67,12 +67,12 @@ export function AudioPlayerBar({
   return (
     <aside
       aria-label={copy.ariaLabel}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCDAD2] bg-[#FAF9F6]/96 backdrop-blur-md shadow-[0_-8px_30px_rgba(20,20,19,0.06)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#D4D4D8] bg-white/96 backdrop-blur-md shadow-[0_-8px_30px_rgba(20,20,19,0.06)]"
     >
       {/* Interactive top hairline progress bar for effortless scrubbing on mobile & desktop */}
-      <div className="relative h-1 w-full bg-[#E6E4DD]">
+      <div className="relative h-1 w-full bg-[#E4E4E7]">
         <div
-          className="h-full bg-[#2342B8] transition-[width] duration-150 ease-out"
+          className="h-full bg-[#2340E8] transition-[width] duration-150 ease-out"
           style={{ width: `${progress}%` }}
         />
         <input
@@ -92,26 +92,26 @@ export function AudioPlayerBar({
         {/* Left: Active section metadata */}
         <div className="flex min-w-0 items-center gap-3">
           <div
-            className="hidden h-9 w-9 shrink-0 items-center justify-center border border-[#E4E2DC] bg-white text-[#2342B8] sm:flex"
+            className="hidden h-9 w-9 shrink-0 items-center justify-center border border-[#E4E4E7] bg-white text-[#2340E8] sm:flex"
             aria-hidden="true"
           >
             {isPlaying && !isLoading ? (
               <div className="flex h-3.5 items-end gap-[2.5px]">
-                <span className="audio-bar-1 w-[2.5px] h-full bg-[#2342B8] origin-bottom" />
-                <span className="audio-bar-2 w-[2.5px] h-full bg-[#2342B8] origin-bottom" />
-                <span className="audio-bar-3 w-[2.5px] h-full bg-[#2342B8] origin-bottom" />
+                <span className="audio-bar-1 w-[2.5px] h-full bg-[#2340E8] origin-bottom" />
+                <span className="audio-bar-2 w-[2.5px] h-full bg-[#2340E8] origin-bottom" />
+                <span className="audio-bar-3 w-[2.5px] h-full bg-[#2340E8] origin-bottom" />
               </div>
             ) : (
               <Volume2 className="h-4 w-4" />
             )}
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs text-[#5C5B57] font-mono tabular-nums">
-              <span className="text-[#2342B8] font-medium">
+            <div className="flex items-center gap-2 text-xs text-[#5E5E63] font-mono tabular-nums">
+              <span className="text-[#2340E8] font-medium">
                 {section.index} / 0{sections.length}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="truncate font-sans text-[#5C5B57]">
+              <span className="truncate font-sans text-[#5E5E63]">
                 {error
                   ? copy.errorLabel
                   : isLoading
@@ -121,7 +121,7 @@ export function AudioPlayerBar({
                       : copy.paused}
               </span>
             </div>
-            <p className="truncate font-serif text-sm font-semibold text-[#141413] sm:text-base">
+            <p className="truncate font-serif text-sm font-semibold text-[#0B0B12] sm:text-base">
               {section.shortTitle}
             </p>
           </div>
@@ -133,7 +133,7 @@ export function AudioPlayerBar({
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex h-10 items-center gap-2 border border-[#2342B8] bg-[#2342B8] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-10 items-center gap-2 border border-[#2340E8] bg-[#2340E8] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#1A2FC0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {copy.retry}
@@ -146,7 +146,7 @@ export function AudioPlayerBar({
                 disabled={!hasPrev}
                 aria-label={copy.prevSection}
                 title={copy.prevSection}
-                className="inline-flex h-10 w-10 items-center justify-center text-[#141413] transition-colors hover:bg-[#ECEAE3] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer disabled:cursor-not-allowed"
+                className="inline-flex h-10 w-10 items-center justify-center text-[#0B0B12] transition-colors hover:bg-[#EEEEF0] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer disabled:cursor-not-allowed"
               >
                 <SkipBack className="h-4 w-4" />
               </button>
@@ -156,7 +156,7 @@ export function AudioPlayerBar({
                 onClick={onTogglePlay}
                 disabled={isLoading}
                 aria-label={isPlaying ? copy.pauseSection : copy.playSection}
-                className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center bg-[#2342B8] text-white transition-colors hover:bg-[#1A318C] disabled:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
+                className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center bg-[#2340E8] text-white transition-colors hover:bg-[#1A2FC0] disabled:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer"
               >
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -173,7 +173,7 @@ export function AudioPlayerBar({
                 disabled={!hasNext}
                 aria-label={copy.nextSection}
                 title={copy.nextSection}
-                className="inline-flex h-10 items-center gap-1.5 px-2.5 text-xs font-medium text-[#141413] transition-colors hover:bg-[#ECEAE3] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                className="inline-flex h-10 items-center gap-1.5 px-2.5 text-xs font-medium text-[#0B0B12] transition-colors hover:bg-[#EEEEF0] disabled:opacity-30 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
               >
                 <span className="hidden md:inline">{copy.nextSection}</span>
                 <SkipForward className="h-4 w-4" />
@@ -184,8 +184,8 @@ export function AudioPlayerBar({
 
         {/* Right: Timecode, speed, close */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-          <div className="hidden items-center gap-1.5 font-mono text-xs tabular-nums text-[#5C5B57] sm:flex">
-            <span className="text-[#141413]">{formatTime(currentTime)}</span>
+          <div className="hidden items-center gap-1.5 font-mono text-xs tabular-nums text-[#5E5E63] sm:flex">
+            <span className="text-[#0B0B12]">{formatTime(currentTime)}</span>
             <span aria-hidden="true">/</span>
             <span>{formatTime(duration)}</span>
           </div>
@@ -195,7 +195,7 @@ export function AudioPlayerBar({
             onClick={onCycleRate}
             aria-label={`${copy.rateAria} ${playbackRate}x`}
             title={copy.rateTitle}
-            className="hidden h-8 min-w-[44px] items-center justify-center border border-[#DCDAD2] bg-white px-2 font-mono text-xs tabular-nums text-[#141413] transition-colors hover:border-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] sm:inline-flex cursor-pointer"
+            className="hidden h-8 min-w-[44px] items-center justify-center border border-[#D4D4D8] bg-white px-2 font-mono text-xs tabular-nums text-[#0B0B12] transition-colors hover:border-[#0B0B12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] sm:inline-flex cursor-pointer"
           >
             {playbackRate}×
           </button>
@@ -205,7 +205,7 @@ export function AudioPlayerBar({
             onClick={onClose}
             aria-label={copy.closeAria}
             title={copy.closeTitle}
-            className="inline-flex h-10 w-10 items-center justify-center text-[#5C5B57] transition-colors hover:bg-[#ECEAE3] hover:text-[#141413] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer"
+            className="inline-flex h-10 w-10 items-center justify-center text-[#5E5E63] transition-colors hover:bg-[#EEEEF0] hover:text-[#0B0B12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

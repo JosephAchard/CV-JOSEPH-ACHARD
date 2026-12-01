@@ -403,26 +403,26 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen bg-[#FAF9F6] text-[#141413] ${
+      className={`min-h-screen bg-white text-[#0B0B12] ${
         playerOpen ? 'pb-24' : ''
       }`}
     >
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 border-b border-[#E4E2DC] bg-[#FAF9F6]/92 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-white/92 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-8 px-6 py-4">
           {/* Zone 1: Single text element wordmark */}
           <a
             href="#presentation"
-            className="font-serif text-xl font-semibold tracking-tight text-[#141413] whitespace-nowrap shrink-0"
+            className="font-serif text-xl font-semibold tracking-tight text-[#0B0B12] whitespace-nowrap shrink-0"
           >
             Joseph <span className="italic">Achard</span>
-            <span className="text-[#2342B8]">.</span>
+            <span className="text-[#2340E8]">.</span>
           </a>
 
           {/* Zone 2: 5 concise single-line navigation links */}
           <nav
             aria-label={ui.navAriaLabel}
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#5C5B57]"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#5E5E63]"
           >
             {audioSections.map((sec) => {
               const isReadingThis = activeSectionId === sec.id;
@@ -430,15 +430,15 @@ export default function App() {
                 <a
                   key={sec.id}
                   href={`#${sec.id}`}
-                  className={`relative py-1 transition-colors hover:text-[#141413] whitespace-nowrap shrink-0 ${
-                    isReadingThis ? 'text-[#2342B8]' : ''
+                  className={`relative py-1 transition-colors hover:text-[#0B0B12] whitespace-nowrap shrink-0 ${
+                    isReadingThis ? 'text-[#2340E8]' : ''
                   }`}
                 >
                   {sec.label}
                   {isReadingThis && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-0.5 h-[1.5px] bg-[#2342B8]"
+                      className="absolute inset-x-0 -bottom-0.5 h-[1.5px] bg-[#2340E8]"
                     />
                   )}
                 </a>
@@ -450,7 +450,7 @@ export default function App() {
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="inline-flex h-10 items-center gap-2 bg-[#2342B8] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex h-10 items-center gap-2 bg-[#2340E8] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1A2FC0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
           >
             {isLoadingAudio ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -466,23 +466,17 @@ export default function App() {
 
       <main className="mx-auto max-w-[1200px] px-6">
         {/* Editorial Masthead Bar with bilingual FR / EN switcher */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b-[1.5px] border-[#141413] pt-7 pb-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium tracking-[0.12em] text-[#5C5B57]">
-            <span className="text-[#141413]">{ui.curriculumLabel}</span>
-            <span aria-hidden="true" className="text-[#C8C5BC]">
-              ·
-            </span>
-            <span className="font-mono text-[#2342B8]">{profile.edition}</span>
-            <span aria-hidden="true" className="hidden text-[#C8C5BC] sm:inline">
-              ·
-            </span>
-            <span className="hidden sm:inline">{profile.domain}</span>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b-[1.5px] border-[#0B0B12] pt-7 pb-3">
+          <div className="flex flex-1 flex-wrap items-center justify-between gap-x-8 gap-y-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0B0B12]">
+            <span>{ui.curriculumLabel}</span>
+            <span className="text-[#2340E8]">{profile.edition}</span>
+            <span className="hidden md:inline">{profile.domain}</span>
           </div>
 
           <div
             role="group"
             aria-label="Language / Langue"
-            className="inline-flex items-center border border-[#DCDAD2] bg-white p-0.5"
+            className="inline-flex items-center border border-[#D4D4D8] bg-white p-0.5"
           >
             <button
               type="button"
@@ -490,8 +484,8 @@ export default function App() {
               aria-pressed={locale === 'fr'}
               className={`h-8 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 locale === 'fr'
-                  ? 'bg-[#141413] text-white'
-                  : 'text-[#5C5B57] hover:text-[#141413]'
+                  ? 'bg-[#0B0B12] text-white'
+                  : 'text-[#5E5E63] hover:text-[#0B0B12]'
               }`}
             >
               Français
@@ -502,8 +496,8 @@ export default function App() {
               aria-pressed={locale === 'en'}
               className={`h-8 px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 locale === 'en'
-                  ? 'bg-[#141413] text-white'
-                  : 'text-[#5C5B57] hover:text-[#141413]'
+                  ? 'bg-[#0B0B12] text-white'
+                  : 'text-[#5E5E63] hover:text-[#0B0B12]'
               }`}
             >
               English
@@ -522,27 +516,27 @@ export default function App() {
             {/* Left Column: Monumental editorial display + presentation + vocal actions */}
             <div className="flex flex-col justify-between lg:col-span-7">
               <div>
-                <div className="flex items-center gap-2.5 text-xs text-[#5C5B57]">
-                  <span className="font-mono text-[#2342B8]">01</span>
+                <div className="flex items-center gap-2.5 text-xs text-[#5E5E63]">
+                  <span className="font-mono text-[#2340E8]">01</span>
                   <span aria-hidden="true">·</span>
                   <span>{ui.heroKickerPresentation}</span>
                   <span aria-hidden="true">·</span>
                   <span>{ui.heroKickerSchool}</span>
                 </div>
 
-                <h1 className="mt-4 font-serif text-[clamp(3.25rem,6vw,5.25rem)] leading-[0.96] tracking-tight text-[#141413]">
-                  <span className="block font-normal">{profile.firstName}</span>
-                  <span className="block italic font-semibold">
+                <h1 className="mt-4 font-serif text-[clamp(4rem,9vw,7.5rem)] leading-[0.9] tracking-[-0.03em] text-[#0B0B12]">
+                  <span className="block font-light">{profile.firstName}</span>
+                  <span className="-ml-[0.04em] block italic font-black">
                     {profile.lastName}
-                    <span className="not-italic text-[#2342B8]">.</span>
+                    <span className="text-[#2340E8]">.</span>
                   </span>
                 </h1>
 
-                <p className="mt-7 max-w-[36ch] font-serif text-xl leading-[1.55] text-[#2A2927] sm:text-2xl">
+                <p className="mt-8 max-w-[36ch] font-serif text-xl font-light leading-[1.5] text-[#0B0B12] sm:text-2xl">
                   {profile.headlineLead}
                 </p>
 
-                <p className="mt-5 max-w-[54ch] text-sm leading-relaxed text-[#5C5B57] sm:text-base">
+                <p className="mt-5 max-w-[54ch] text-sm leading-relaxed text-[#5E5E63] sm:text-base">
                   {profile.objective}
                 </p>
               </div>
@@ -552,7 +546,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleTogglePlay}
-                  className="inline-flex h-12 items-center gap-2.5 bg-[#2342B8] px-6 text-sm font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-12 items-center gap-2.5 bg-[#2340E8] px-6 text-sm font-medium text-white transition-colors hover:bg-[#1A2FC0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {isLoadingAudio ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -567,7 +561,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleOpenLiveModal}
-                  className="inline-flex h-12 items-center gap-2.5 border border-[#141413] bg-white px-5 text-sm font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-12 items-center gap-2.5 border border-[#0B0B12] bg-white px-5 text-sm font-medium text-[#0B0B12] transition-colors hover:bg-[#0B0B12] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Mic className="h-4 w-4" />
                   <span>{ui.liveInterview}</span>
@@ -577,24 +571,24 @@ export default function App() {
 
             {/* Right Column: Editorial Audio Chapter Studio Console */}
             <div className="lg:col-span-5">
-              <div className="flex h-full flex-col justify-between border border-[#E4E2DC] bg-white p-6 sm:p-7">
+              <div className="flex h-full flex-col justify-between border border-[#E4E4E7] bg-white p-6 sm:p-7">
                 <div>
-                  <div className="flex items-baseline justify-between border-b border-[#E4E2DC] pb-4">
+                  <div className="flex items-baseline justify-between border-b border-[#E4E4E7] pb-4">
                     <div>
-                      <h2 className="font-serif text-lg font-semibold text-[#141413]">
+                      <h2 className="font-serif text-lg font-semibold text-[#0B0B12]">
                         {ui.vocalSummaryTitle}
                       </h2>
-                      <p className="mt-0.5 text-xs text-[#5C5B57]">
+                      <p className="mt-0.5 text-xs text-[#5E5E63]">
                         {ui.vocalSummarySubtitle}
                       </p>
                     </div>
-                    <span className="font-mono text-xs tabular-nums text-[#5C5B57]">
+                    <span className="font-mono text-xs tabular-nums text-[#5E5E63]">
                       {ui.chaptersCount}
                     </span>
                   </div>
 
                   {/* Interactive 5-section tracklist */}
-                  <ol className="mt-2 divide-y divide-[#ECEAE3]">
+                  <ol className="mt-2 divide-y divide-[#EEEEF0]">
                     {audioSections.map((sec, idx) => {
                       const isCurrent = playerOpen && activeIndex === idx;
                       const isCurrentPlaying = isCurrent && isPlaying;
@@ -605,18 +599,18 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => handleSectionListenClick(sec.id)}
-                            className={`group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] cursor-pointer ${
+                            className={`group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer ${
                               isCurrent
-                                ? 'text-[#2342B8]'
-                                : 'text-[#141413] hover:text-[#2342B8]'
+                                ? 'text-[#2340E8]'
+                                : 'text-[#0B0B12] hover:text-[#2340E8]'
                             }`}
                           >
                             <div className="flex min-w-0 items-center gap-3.5">
                               <span
                                 className={`font-mono text-xs tabular-nums ${
                                   isCurrent
-                                    ? 'text-[#2342B8] font-medium'
-                                    : 'text-[#5C5B57]'
+                                    ? 'text-[#2340E8] font-medium'
+                                    : 'text-[#5E5E63]'
                                 }`}
                               >
                                 {sec.index}
@@ -627,14 +621,14 @@ export default function App() {
                             </div>
 
                             <div className="flex shrink-0 items-center gap-3">
-                              <span className="font-mono text-xs tabular-nums text-[#5C5B57]">
+                              <span className="font-mono text-xs tabular-nums text-[#5E5E63]">
                                 {sec.durationHint}
                               </span>
                               <span
                                 className={`flex h-7 w-7 items-center justify-center border transition-colors ${
                                   isCurrent
-                                    ? 'border-[#2342B8] bg-[#2342B8] text-white'
-                                    : 'border-[#E4E2DC] bg-[#FAF9F6] text-[#141413] group-hover:border-[#2342B8] group-hover:text-[#2342B8]'
+                                    ? 'border-[#2340E8] bg-[#2340E8] text-white'
+                                    : 'border-[#E4E4E7] bg-[#F6F6F7] text-[#0B0B12] group-hover:border-[#2340E8] group-hover:text-[#2340E8]'
                                 }`}
                                 aria-hidden="true"
                               >
@@ -659,12 +653,12 @@ export default function App() {
                 </div>
 
                 {/* Bottom link to original PDF CV */}
-                <div className="mt-6 flex items-center justify-between gap-4 border-t border-[#E4E2DC] pt-4 text-xs">
-                  <span className="text-[#5C5B57]">{ui.printableVersion}</span>
+                <div className="mt-6 flex items-center justify-between gap-4 border-t border-[#E4E4E7] pt-4 text-xs">
+                  <span className="text-[#5E5E63]">{ui.printableVersion}</span>
                   <a
                     href={profile.pdfUrl}
                     download="CV_Joseph_Achard.pdf"
-                    className="inline-flex items-center gap-1.5 font-medium text-[#141413] transition-colors hover:text-[#2342B8] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-1.5 font-medium text-[#0B0B12] transition-colors hover:text-[#2340E8] whitespace-nowrap shrink-0"
                   >
                     <Download className="h-3.5 w-3.5" />
                     {ui.downloadPdf}
@@ -675,17 +669,17 @@ export default function App() {
           </div>
 
           {/* Full-width Editorial Coordinates Strip (below the Hero split) */}
-          <div className="mt-12 grid grid-cols-1 gap-4 border-y-[1.5px] border-[#141413] py-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-1 gap-4 border-y-[1.5px] border-[#0B0B12] py-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <button
               type="button"
               onClick={() => handleCopy(profile.email, 'email')}
-              className="flex items-center gap-2 text-left text-[#141413] transition-colors hover:text-[#2342B8] cursor-pointer"
+              className="flex items-center gap-2 text-left text-[#0B0B12] transition-colors hover:text-[#2340E8] cursor-pointer"
               title={ui.copyEmailAria}
             >
-              <Mail className="h-4 w-4 shrink-0 text-[#5C5B57]" />
+              <Mail className="h-4 w-4 shrink-0 text-[#5E5E63]" />
               <span className="truncate">{profile.email}</span>
               {copiedField === 'email' && (
-                <span className="font-mono text-xs text-[#2342B8] shrink-0">
+                <span className="font-mono text-xs text-[#2340E8] shrink-0">
                   {ui.copied}
                 </span>
               )}
@@ -694,20 +688,20 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleCopy(profile.phone, 'phone')}
-              className="flex items-center gap-2 text-left font-mono text-[13px] tabular-nums text-[#141413] transition-colors hover:text-[#2342B8] cursor-pointer"
+              className="flex items-center gap-2 text-left font-mono text-[13px] tabular-nums text-[#0B0B12] transition-colors hover:text-[#2340E8] cursor-pointer"
               title={ui.copyPhoneAria}
             >
-              <Phone className="h-4 w-4 shrink-0 text-[#5C5B57]" />
+              <Phone className="h-4 w-4 shrink-0 text-[#5E5E63]" />
               <span>{profile.phone}</span>
               {copiedField === 'phone' && (
-                <span className="font-sans text-xs text-[#2342B8]">
+                <span className="font-sans text-xs text-[#2340E8]">
                   {ui.copied}
                 </span>
               )}
             </button>
 
-            <div className="flex items-center gap-2 text-[#5C5B57]">
-              <span className="font-medium text-[#141413]">
+            <div className="flex items-center gap-2 text-[#5E5E63]">
+              <span className="font-medium text-[#0B0B12]">
                 {profile.location}
               </span>
               <span aria-hidden="true">·</span>
@@ -719,7 +713,7 @@ export default function App() {
                 href={profile.pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-medium text-[#2342B8] transition-colors hover:text-[#1A318C] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 font-medium text-[#2340E8] transition-colors hover:text-[#1A2FC0] whitespace-nowrap shrink-0"
               >
                 <span>{ui.openOriginalPdf}</span>
                 <ArrowUpRight className="h-4 w-4" />
@@ -731,12 +725,12 @@ export default function App() {
         {/* SECTION 02: EXPÉRIENCES / EXPERIENCE */}
         <section
           id="experiences"
-          className="border-b border-[#E4E2DC] py-16 lg:py-20"
+          className="border-b border-[#E4E4E7] py-16 lg:py-20"
         >
           <div className="flex flex-wrap items-end justify-between gap-4 pb-10">
             <div>
-              <p className="font-mono text-xs text-[#2342B8]">02</p>
-              <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
+              <p className="font-mono text-xs text-[#2340E8]">02</p>
+              <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#0B0B12] sm:text-4xl">
                 {ui.sectionExperiences}
               </h2>
             </div>
@@ -752,9 +746,9 @@ export default function App() {
           </div>
 
           <div
-            className={`divide-y divide-[#E4E2DC] border-t border-[#E4E2DC] transition-colors ${
+            className={`divide-y divide-[#E4E4E7] border-t border-[#E4E4E7] transition-colors ${
               activeSectionId === 'experiences'
-                ? 'bg-white px-6 -mx-6 border border-[#2342B8]/30'
+                ? 'bg-white px-6 -mx-6 border border-[#2340E8]/30'
                 : ''
             }`}
           >
@@ -764,31 +758,32 @@ export default function App() {
                 className="grid grid-cols-1 gap-4 py-8 md:grid-cols-12 md:gap-8"
               >
                 <div className="md:col-span-3">
-                  <p className="font-mono text-sm font-medium tabular-nums text-[#2342B8]">
+                  <p className="font-mono text-sm font-medium tabular-nums text-[#2340E8]">
                     {exp.period}
                   </p>
                   {exp.location && (
-                    <p className="mt-1 text-xs text-[#5C5B57]">{exp.location}</p>
+                    <p className="mt-1 text-xs text-[#5E5E63]">{exp.location}</p>
                   )}
                 </div>
 
                 <div className="md:col-span-9">
-                  <h3 className="text-lg font-semibold text-[#141413] sm:text-xl">
+                  <h3 className="text-lg font-semibold text-[#0B0B12] sm:text-xl">
                     {exp.organization}
-                    <span className="mx-2 font-normal text-[#8A8882]">—</span>
-                    <span className="font-medium text-[#2A2927]">
+                    <span className="mx-2 font-normal text-[#919194]">—</span>
+                    <span className="font-medium text-[#37373D]">
                       {exp.role}
                     </span>
                   </h3>
-                  <p className="mt-2.5 max-w-[65ch] text-base leading-relaxed text-[#2A2927]">
+                  <p className="mt-2.5 max-w-[65ch] text-base leading-relaxed text-[#37373D]">
                     {exp.summary}
                   </p>
-                  <ul className="mt-3.5 space-y-1.5 text-sm text-[#5C5B57]">
+                  {exp.highlights.length > 0 && (
+                  <ul className="mt-3.5 space-y-1.5 text-sm text-[#5E5E63]">
                     {exp.highlights.map((item) => (
                       <li key={item} className="flex items-baseline gap-2.5">
                         <span
                           aria-hidden="true"
-                          className="text-[#2342B8] select-none"
+                          className="text-[#2340E8] select-none"
                         >
                           –
                         </span>
@@ -796,6 +791,7 @@ export default function App() {
                       </li>
                     ))}
                   </ul>
+                  )}
                 </div>
               </article>
             ))}
@@ -805,12 +801,12 @@ export default function App() {
         {/* SECTION 03: FORMATION & SAVOIR-FAIRE / EDUCATION & EXPERTISE */}
         <section
           id="formation"
-          className="border-b border-[#E4E2DC] py-16 lg:py-20"
+          className="border-b border-[#E4E4E7] py-16 lg:py-20"
         >
           <div className="flex flex-wrap items-end justify-between gap-4 pb-10">
             <div>
-              <p className="font-mono text-xs text-[#2342B8]">03</p>
-              <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
+              <p className="font-mono text-xs text-[#2340E8]">03</p>
+              <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#0B0B12] sm:text-4xl">
                 {ui.sectionEducationAndSkills}
               </h2>
             </div>
@@ -828,29 +824,29 @@ export default function App() {
           <div
             className={`grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-10 transition-colors ${
               activeSectionId === 'formation'
-                ? 'bg-white p-6 -mx-6 border border-[#2342B8]/30'
+                ? 'bg-white p-6 -mx-6 border border-[#2340E8]/30'
                 : ''
             }`}
           >
             {/* Left 7 columns: Formation */}
             <div className="lg:col-span-7">
-              <div className="divide-y divide-[#E4E2DC] border-t border-[#E4E2DC]">
+              <div className="divide-y divide-[#E4E4E7] border-t border-[#E4E4E7]">
                 {education.map((edu) => (
                   <article
                     key={`${edu.period}-${edu.school}`}
                     className="grid grid-cols-1 gap-3 py-7 sm:grid-cols-12 sm:gap-6"
                   >
                     <div className="sm:col-span-3">
-                      <p className="font-mono text-sm font-medium tabular-nums text-[#2342B8]">
+                      <p className="font-mono text-sm font-medium tabular-nums text-[#2340E8]">
                         {edu.period}
                       </p>
                     </div>
                     <div className="sm:col-span-9">
-                      <h3 className="text-lg font-semibold text-[#141413]">
+                      <h3 className="text-lg font-semibold text-[#0B0B12]">
                         {edu.degree}
                       </h3>
-                      <p className="mt-1 text-sm text-[#5C5B57]">
-                        <span className="font-medium text-[#141413]">
+                      <p className="mt-1 text-sm text-[#5E5E63]">
+                        <span className="font-medium text-[#0B0B12]">
                           {edu.school}
                         </span>
                         <span aria-hidden="true" className="mx-1.5">
@@ -858,9 +854,11 @@ export default function App() {
                         </span>
                         <span>{edu.location}</span>
                       </p>
-                      <p className="mt-2.5 text-sm leading-relaxed text-[#5C5B57]">
-                        {edu.detail}
-                      </p>
+                      {edu.detail && (
+                        <p className="mt-2.5 text-sm leading-relaxed text-[#5E5E63]">
+                          {edu.detail}
+                        </p>
+                      )}
                     </div>
                   </article>
                 ))}
@@ -868,16 +866,16 @@ export default function App() {
             </div>
 
             {/* Right 5 columns: Savoir-faire & Langues */}
-            <div className="space-y-10 border-t border-[#E4E2DC] pt-8 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0">
+            <div className="space-y-10 border-t border-[#E4E4E7] pt-8 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-10 lg:pt-0">
               <div>
-                <h3 className="font-serif text-xl font-semibold text-[#141413]">
+                <h3 className="font-serif text-xl font-semibold text-[#0B0B12]">
                   {ui.skillsHeading}
                 </h3>
-                <ul className="mt-4 divide-y divide-[#ECEAE3] border-y border-[#ECEAE3]">
+                <ul className="mt-4 divide-y divide-[#EEEEF0] border-y border-[#EEEEF0]">
                   {skillsList.map((skill) => (
                     <li
                       key={skill}
-                      className="py-3 text-sm font-medium text-[#2A2927]"
+                      className="py-3 text-sm font-medium text-[#37373D]"
                     >
                       {skill}
                     </li>
@@ -886,19 +884,19 @@ export default function App() {
               </div>
 
               <div>
-                <h3 className="font-serif text-xl font-semibold text-[#141413]">
+                <h3 className="font-serif text-xl font-semibold text-[#0B0B12]">
                   {ui.languagesHeading}
                 </h3>
                 <dl className="mt-4 space-y-3">
                   {languagesList.map((lang) => (
                     <div
                       key={lang.name}
-                      className="flex items-baseline justify-between gap-4 border-b border-[#ECEAE3] pb-2.5 text-sm"
+                      className="flex items-baseline justify-between gap-4 border-b border-[#EEEEF0] pb-2.5 text-sm"
                     >
-                      <dt className="font-medium text-[#141413]">
+                      <dt className="font-medium text-[#0B0B12]">
                         {lang.name}
                       </dt>
-                      <dd className="text-right text-[#5C5B57]">
+                      <dd className="text-right text-[#5E5E63]">
                         {lang.level}
                       </dd>
                     </div>
@@ -912,15 +910,15 @@ export default function App() {
         {/* SECTION 04: LOGICIELS / SOFTWARE */}
         <section
           id="logiciels"
-          className="border-b border-[#E4E2DC] py-16 lg:py-20"
+          className="border-b border-[#E4E4E7] py-16 lg:py-20"
         >
           <div className="flex flex-wrap items-end justify-between gap-4 pb-10">
             <div>
-              <p className="font-mono text-xs text-[#2342B8]">04</p>
-              <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
+              <p className="font-mono text-xs text-[#2340E8]">04</p>
+              <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#0B0B12] sm:text-4xl">
                 {ui.sectionSoftware}
               </h2>
-              <p className="mt-2 text-sm text-[#5C5B57]">
+              <p className="mt-2 text-sm text-[#5E5E63]">
                 {ui.softwareSubtitle}
               </p>
             </div>
@@ -936,43 +934,32 @@ export default function App() {
           </div>
 
           <div
-            className={`grid grid-cols-1 border-t border-l border-[#E4E2DC] sm:grid-cols-2 lg:grid-cols-5 ${
-              activeSectionId === 'logiciels' ? 'ring-1 ring-[#2342B8]/40' : ''
+            className={`grid grid-cols-1 border-t border-l border-[#E4E4E7] sm:grid-cols-2 lg:grid-cols-5 ${
+              activeSectionId === 'logiciels' ? 'ring-1 ring-[#2340E8]/40' : ''
             }`}
           >
             {softwareTools.map((tool) => (
               <article
                 key={tool.name}
-                className="flex flex-col justify-between border-r border-b border-[#E4E2DC] bg-white p-6 transition-colors hover:bg-[#F7F6F2]"
+                className="flex flex-col justify-between border-r border-b border-[#E4E4E7] bg-white p-6 transition-colors hover:bg-[#F6F6F7]"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <span
                       aria-hidden="true"
-                      className="inline-flex h-11 w-11 items-center justify-center border border-[#141413] bg-[#FAF9F6] font-serif text-lg font-semibold tracking-tight text-[#141413]"
+                      className="inline-flex h-11 w-11 items-center justify-center border border-[#0B0B12] bg-[#F6F6F7] font-serif text-lg font-semibold tracking-tight text-[#0B0B12]"
                     >
                       {tool.code}
                     </span>
-                    <span className="font-mono text-[11px] text-[#2342B8]">
+                    <span className="font-mono text-[11px] text-[#2340E8]">
                       Adobe
                     </span>
                   </div>
 
-                  <h3 className="mt-5 text-base font-semibold text-[#141413]">
+                  <h3 className="mt-5 text-base font-semibold text-[#0B0B12]">
                     {tool.name}
                   </h3>
-                  <p className="mt-0.5 text-xs text-[#5C5B57]">
-                    {tool.category}
-                  </p>
-
-                  <p className="mt-4 text-sm leading-relaxed text-[#2A2927]">
-                    {tool.description}
-                  </p>
                 </div>
-
-                <p className="mt-6 border-t border-[#ECEAE3] pt-3 text-xs text-[#5C5B57]">
-                  {tool.application}
-                </p>
               </article>
             ))}
           </div>
@@ -982,8 +969,8 @@ export default function App() {
         <section id="contact" className="py-16 lg:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4 pb-10">
             <div>
-              <p className="font-mono text-xs text-[#2342B8]">05</p>
-              <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#141413] sm:text-4xl">
+              <p className="font-mono text-xs text-[#2340E8]">05</p>
+              <h2 className="mt-1.5 font-serif text-3xl font-semibold tracking-tight text-[#0B0B12] sm:text-4xl">
                 {ui.sectionContact}
               </h2>
             </div>
@@ -1001,22 +988,22 @@ export default function App() {
           <div
             className={`grid grid-cols-1 gap-10 border bg-white p-8 sm:p-10 lg:grid-cols-12 lg:items-center ${
               activeSectionId === 'contact'
-                ? 'border-[#2342B8]/50'
-                : 'border-[#E4E2DC]'
+                ? 'border-[#2340E8]/50'
+                : 'border-[#E4E4E7]'
             }`}
           >
             <div className="lg:col-span-7">
-              <p className="font-serif text-2xl italic text-[#2342B8] sm:text-3xl">
+              <p className="font-serif text-2xl italic text-[#2340E8] sm:text-3xl">
                 {profile.motto}
               </p>
-              <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-[#2A2927]">
+              <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-[#37373D]">
                 {ui.contactBody}
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <a
                   href={`mailto:${profile.email}`}
-                  className="inline-flex h-11 items-center gap-2 bg-[#2342B8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A318C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0"
+                  className="inline-flex h-11 items-center gap-2 bg-[#2340E8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1A2FC0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0"
                 >
                   <Mail className="h-4 w-4" />
                   <span>{ui.sendEmail}</span>
@@ -1025,7 +1012,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleOpenLiveModal}
-                  className="inline-flex h-11 items-center gap-2 border border-[#141413] bg-white px-5 text-sm font-medium text-[#141413] transition-colors hover:bg-[#141413] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-11 items-center gap-2 border border-[#0B0B12] bg-white px-5 text-sm font-medium text-[#0B0B12] transition-colors hover:bg-[#0B0B12] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Mic className="h-4 w-4" />
                   <span>{ui.askOutLoud}</span>
@@ -1033,13 +1020,13 @@ export default function App() {
               </div>
             </div>
 
-            <div className="space-y-4 border-t border-[#E4E2DC] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-              <div className="flex items-center justify-between gap-3 border-b border-[#ECEAE3] pb-4">
+            <div className="space-y-4 border-t border-[#E4E4E7] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+              <div className="flex items-center justify-between gap-3 border-b border-[#EEEEF0] pb-4">
                 <div className="min-w-0">
-                  <p className="text-xs text-[#5C5B57]">{ui.emailLabel}</p>
+                  <p className="text-xs text-[#5E5E63]">{ui.emailLabel}</p>
                   <a
                     href={`mailto:${profile.email}`}
-                    className="mt-0.5 block truncate text-sm font-medium text-[#141413] hover:text-[#2342B8]"
+                    className="mt-0.5 block truncate text-sm font-medium text-[#0B0B12] hover:text-[#2340E8]"
                   >
                     {profile.email}
                   </a>
@@ -1048,22 +1035,22 @@ export default function App() {
                   type="button"
                   onClick={() => handleCopy(profile.email, 'email')}
                   aria-label={ui.copyEmailAria}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E2DC] text-[#5C5B57] transition-colors hover:border-[#141413] hover:text-[#141413] cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E4E7] text-[#5E5E63] transition-colors hover:border-[#0B0B12] hover:text-[#0B0B12] cursor-pointer"
                 >
                   {copiedField === 'email' ? (
-                    <Check className="h-4 w-4 text-[#2342B8]" />
+                    <Check className="h-4 w-4 text-[#2340E8]" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-b border-[#ECEAE3] pb-4">
+              <div className="flex items-center justify-between gap-3 border-b border-[#EEEEF0] pb-4">
                 <div>
-                  <p className="text-xs text-[#5C5B57]">{ui.phoneLabel}</p>
+                  <p className="text-xs text-[#5E5E63]">{ui.phoneLabel}</p>
                   <a
                     href={`tel:${profile.phoneHref}`}
-                    className="mt-0.5 block font-mono text-sm font-medium tabular-nums text-[#141413] hover:text-[#2342B8]"
+                    className="mt-0.5 block font-mono text-sm font-medium tabular-nums text-[#0B0B12] hover:text-[#2340E8]"
                   >
                     {profile.phone}
                   </a>
@@ -1072,10 +1059,10 @@ export default function App() {
                   type="button"
                   onClick={() => handleCopy(profile.phone, 'phone')}
                   aria-label={ui.copyPhoneAria}
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E2DC] text-[#5C5B57] transition-colors hover:border-[#141413] hover:text-[#141413] cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#E4E4E7] text-[#5E5E63] transition-colors hover:border-[#0B0B12] hover:text-[#0B0B12] cursor-pointer"
                 >
                   {copiedField === 'phone' ? (
-                    <Check className="h-4 w-4 text-[#2342B8]" />
+                    <Check className="h-4 w-4 text-[#2340E8]" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}
@@ -1084,15 +1071,15 @@ export default function App() {
 
               <div className="flex items-center justify-between gap-3 pt-1">
                 <div>
-                  <p className="text-xs text-[#5C5B57]">{ui.locationLabel}</p>
-                  <p className="mt-0.5 text-sm font-medium text-[#141413]">
+                  <p className="text-xs text-[#5E5E63]">{ui.locationLabel}</p>
+                  <p className="mt-0.5 text-sm font-medium text-[#0B0B12]">
                     {profile.mobility}
                   </p>
                 </div>
                 <a
                   href={profile.pdfUrl}
                   download="CV_Joseph_Achard.pdf"
-                  className="inline-flex h-10 items-center gap-1.5 border border-[#E4E2DC] px-3 text-xs font-medium text-[#141413] transition-colors hover:border-[#141413] whitespace-nowrap shrink-0"
+                  className="inline-flex h-10 items-center gap-1.5 border border-[#E4E4E7] px-3 text-xs font-medium text-[#0B0B12] transition-colors hover:border-[#0B0B12] whitespace-nowrap shrink-0"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>PDF</span>
@@ -1104,12 +1091,12 @@ export default function App() {
       </main>
 
       {/* Quiet Editorial Footer */}
-      <footer className="border-t border-[#E4E2DC] bg-[#FAF9F6]">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-[#5C5B57]">
+      <footer className="border-t-[1.5px] border-[#0B0B12] bg-white">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-[#5E5E63]">
           <p>{ui.footerCopyright}</p>
           <a
             href="#presentation"
-            className="font-medium text-[#141413] transition-colors hover:text-[#2342B8]"
+            className="font-medium text-[#0B0B12] transition-colors hover:text-[#2340E8]"
           >
             {ui.backToTop}
           </a>
@@ -1175,10 +1162,10 @@ function SectionAudioButton({
     <button
       type="button"
       onClick={() => onClick(sectionId)}
-      className={`inline-flex h-10 items-center gap-2 border px-4 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2342B8] whitespace-nowrap shrink-0 cursor-pointer ${
+      className={`inline-flex h-10 items-center gap-2 border px-4 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer ${
         isCurrent
-          ? 'border-[#2342B8] bg-[#2342B8] text-white hover:bg-[#1A318C]'
-          : 'border-[#DCDAD2] bg-white text-[#141413] hover:border-[#2342B8] hover:text-[#2342B8]'
+          ? 'border-[#2340E8] bg-[#2340E8] text-white hover:bg-[#1A2FC0]'
+          : 'border-[#D4D4D8] bg-white text-[#0B0B12] hover:border-[#2340E8] hover:text-[#2340E8]'
       }`}
     >
       {isCurrentLoading ? (
