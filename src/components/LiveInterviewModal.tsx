@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { LiveServerMessage, Session } from '@google/genai';
 import { VOICE_API_BASE } from '../config';
+import { LIVE_OPENING_CUE } from '../../shared/voice';
 import {
   LIVE_QUICK_QUESTIONS_BY_LOCALE,
   UI_COPY,
@@ -432,6 +433,8 @@ export function LiveInterviewModal({
         sessionRef.current = session;
         sessionOpenRef.current = true;
         setStatus('connected');
+        // Joseph opens the conversation once; the cue itself is never shown in the transcript.
+        session.sendRealtimeInput({ text: LIVE_OPENING_CUE[targetLang] });
         startMicStreaming();
       } catch (err) {
         if (!isCurrent()) return;
