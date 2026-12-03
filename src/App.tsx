@@ -26,7 +26,10 @@ import {
   type SectionId,
 } from './data/cvData';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
-import { LiveInterviewModal } from './components/LiveInterviewModal';
+import {
+  LiveInterviewModal,
+  type LiveInterviewHandle,
+} from './components/LiveInterviewModal';
 import { VoiceOrb } from './components/VoiceOrb';
 import { VOICE_API_BASE } from './config';
 
@@ -363,13 +366,16 @@ export default function App() {
     setAudioError(null);
   }, []);
 
+  const liveRef = useRef<LiveInterviewHandle>(null);
   const handleOpenLiveModal = useCallback(() => {
     if (audioRef.current && !audioRef.current.paused) {
       audioRef.current.pause();
       setIsPlaying(false);
     }
     setLiveModalOpen(true);
-  }, []);
+    // Start right away, inside the click, so the mic and audio are allowed on every browser.
+    liveRef.current?.start(locale);
+  }, [locale]);
 
   const handleCopy = useCallback(
     async (value: string, field: 'email' | 'phone') => {
@@ -925,6 +931,7 @@ export default function App() {
       />
 
       <LiveInterviewModal
+        ref={liveRef}
         locale={locale}
         isOpen={liveModalOpen}
         onClose={() => setLiveModalOpen(false)}

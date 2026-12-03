@@ -1,27 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from 'react';
 import {
   AlertCircle,
   Loader2,
   Mic,
   MicOff,
   PhoneOff,
-  Radio,
-  Volume2,
   X,
 } from 'lucide-react';
 import type { LiveServerMessage, Session } from '@google/genai';
 import { VOICE_API_BASE } from '../config';
 import { LIVE_OPENING_CUE } from '../../shared/voice';
-import {
-  LIVE_QUICK_QUESTIONS_BY_LOCALE,
-  UI_COPY,
-  type Locale,
-} from '../data/cvData';
+import { UI_COPY, type Locale } from '../data/cvData';
+
+export interface LiveInterviewHandle {
+  /** Start the session straight from the click that opens the modal (keeps the browser's audio/mic permission tied to that click). */
+  start: (lang: Locale) => void;
+}
 
 interface LiveInterviewModalProps {
   locale: Locale;
   isOpen: boolean;
   onClose: () => void;
+  ref?: Ref<LiveInterviewHandle>;
 }
 
 type SessionStatus = 'idle' | 'connecting' | 'connected' | 'error';
@@ -103,6 +110,7 @@ export function LiveInterviewModal({
   locale,
   isOpen,
   onClose,
+  ref,
 }: LiveInterviewModalProps) {
   const [interviewLang, setInterviewLang] = useState<Locale>(locale);
   const [status, setStatus] = useState<SessionStatus>('idle');
@@ -127,7 +135,6 @@ export function LiveInterviewModal({
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
   const copy = UI_COPY[interviewLang].live;
-  const quickQuestions = LIVE_QUICK_QUESTIONS_BY_LOCALE[interviewLang];
 
   // Sync interview language with site language when opening
   useEffect(() => {
@@ -448,10 +455,16 @@ export function LiveInterviewModal({
     [appendTranscript, cleanupSession, playPcmChunk, stopQueuedPlayback]
   );
 
-  const stopConversation = useCallback(() => {
-    cleanupSession();
-    setStatus('idle');
-  }, [cleanupSession]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      start: (lang: Locale) => {
+        setInterviewLang(lang);
+        void startConversation(lang);
+      },
+    }),
+    [startConversation]
+  );
 
   const handleInterviewLangChange = useCallback(
     (nextLang: Locale) => {
@@ -463,18 +476,6 @@ export function LiveInterviewModal({
       }
     },
     [interviewLang, startConversation, status]
-  );
-
-  const sendQuickQuestion = useCallback(
-    (question: string) => {
-      const session = sessionRef.current;
-      if (session && sessionOpenRef.current) {
-        stopQueuedPlayback();
-        appendTranscript('user', question);
-        session.sendRealtimeInput({ text: question });
-      }
-    },
-    [appendTranscript, stopQueuedPlayback]
   );
 
   useEffect(() => {
@@ -503,10 +504,11 @@ export function LiveInterviewModal({
 
   if (!isOpen) return null;
 
+  const isLive = status === 'connected';
   const statusText =
     status === 'connecting'
       ? copy.statusConnecting
-      : status === 'connected'
+      : isLive
         ? isModelSpeaking
           ? copy.statusSpeaking
           : isMuted
@@ -515,6 +517,13 @@ export function LiveInterviewModal({
         : status === 'error'
           ? copy.statusError
           : copy.statusReady;
+
+  // The orb breathes with whoever is talking: the recruiter's mic level, or Joseph's voice.
+  const orbScale = !isLive
+    ? 1
+    : isModelSpeaking
+      ? 1.04
+      : 1 + Math.min(micLevel, 1) * 0.18;
 
   return (
     <div
@@ -526,167 +535,93 @@ export function LiveInterviewModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="glass animate-glass-in flex max-h-[92vh] bg-white/85 w-full max-w-2xl flex-col overflow-hidden rounded-[32px] shadow-[0_30px_80px_-20px_rgba(11,11,18,0.45)]">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-[#0B0B12]/8 px-5 py-4 sm:px-6">
-          <div>
-            <p className="font-mono text-xs text-[#2340E8]">{copy.kicker}</p>
-            <h2
-              id="live-interview-title"
-              className="font-serif text-xl font-semibold text-[#0B0B12]"
-            >
-              {copy.title}
-            </h2>
+      <div className="glass animate-glass-in relative flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-[32px] bg-white/85 shadow-[0_30px_80px_-20px_rgba(11,11,18,0.45)]">
+        <h2 id="live-interview-title" className="sr-only">
+          {copy.title}
+        </h2>
+
+        {/* Top bar: small language switch + close */}
+        <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-5">
+          <div
+            role="group"
+            aria-label={copy.languageLabel}
+            className="inline-flex items-center rounded-full bg-[#0B0B12]/5 p-0.5"
+          >
+            {(['fr', 'en'] as const).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => handleInterviewLangChange(lang)}
+                aria-pressed={interviewLang === lang}
+                className={`h-7 cursor-pointer rounded-full px-3 text-[11px] font-semibold uppercase tracking-wide transition-all duration-300 ${
+                  interviewLang === lang
+                    ? 'bg-[#0B0B12] text-white'
+                    : 'text-[#5E5E63] hover:text-[#0B0B12]'
+                }`}
+              >
+                {lang}
+              </button>
+            ))}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={copy.closeAria}
-            className="inline-flex rounded-full h-10 w-10 shrink-0 items-center justify-center text-[#5E5E63] transition-all hover:bg-[#EEEEF0] hover:text-[#0B0B12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#5E5E63] transition-all hover:bg-[#EEEEF0] hover:text-[#0B0B12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Live Acoustic Stage */}
-        <div className="border-b border-[#0B0B12]/8 bg-white/50 px-5 py-5 sm:px-6 sm:py-6">
-          <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
-            <div className="flex items-center gap-4">
-              <div
-                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border transition-all duration-500 ${
-                  status === 'connected'
-                    ? 'border-transparent btn-primary scale-105'
-                    : 'border-[#0B0B12]/10 bg-white/80 text-[#0B0B12]'
-                }`}
-              >
-                {status === 'connecting' ? (
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                ) : isModelSpeaking ? (
-                  <Volume2 className="h-6 w-6" />
-                ) : status === 'connected' ? (
-                  <Radio className="h-6 w-6" />
-                ) : (
-                  <Mic className="h-6 w-6" />
-                )}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-[#0B0B12]">
-                  {statusText}
-                </p>
-                <p className="mt-0.5 text-xs text-[#5E5E63]">{copy.subtitle}</p>
-              </div>
-            </div>
-
-            {/* Live frequency bars */}
-            <div className="flex h-10 items-center gap-1.5" aria-hidden="true">
-              {[0.35, 0.7, 1, 0.65, 0.9, 0.45, 0.75].map((weight, idx) => {
-                const activeHeight =
-                  status !== 'connected'
-                    ? 14
-                    : isModelSpeaking
-                      ? 25 + ((idx * 19) % 70)
-                      : Math.max(
-                          14,
-                          Math.min(100, micLevel * 100 * weight + 14)
-                        );
-                return (
-                  <span
-                    key={idx}
-                    className={`w-1 rounded-full transition-all duration-150 ${
-                      status === 'connected' ? 'bg-[#2340E8]' : 'bg-[#D4D4D8]'
-                    } ${
-                      isModelSpeaking
-                        ? idx % 2 === 0
-                          ? 'audio-bar-1'
-                          : 'audio-bar-2'
-                        : ''
-                    }`}
-                    style={{
-                      height: `${activeHeight}%`,
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Session Action Controls + Bilingual Interview Language Selector */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              {status !== 'connected' && status !== 'connecting' ? (
-                <button
-                  type="button"
-                  onClick={() => void startConversation(interviewLang)}
-                  className="inline-flex h-11 items-center gap-2 btn-primary rounded-full px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Mic className="h-4 w-4" />
-                  {copy.startBtn}
-                </button>
-              ) : (
+        {/* Live orb */}
+        <div className="flex flex-col items-center px-5 pb-6 sm:px-6">
+          <div className="live-orb" aria-hidden="true">
+            <span className="orb-stage">
+              {isLive && isModelSpeaking && (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => setIsMuted((m) => !m)}
-                    disabled={status === 'connecting' || !streamRef.current}
-                    className="inline-flex h-11 items-center gap-2 btn-glass rounded-full px-4 text-sm font-medium text-[#0B0B12] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    {isMuted ? (
-                      <>
-                        <MicOff className="h-4 w-4" />
-                        {copy.unmuteBtn}
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-4 w-4" />
-                        {copy.muteBtn}
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={stopConversation}
-                    className="inline-flex rounded-full shadow-[0_10px_24px_-10px_rgba(185,28,28,0.6)] h-11 items-center gap-2 border border-red-700 bg-red-700 px-4 text-sm font-medium text-white transition-all hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <PhoneOff className="h-4 w-4" />
-                    {copy.endBtn}
-                  </button>
+                  <span className="orb-ripple" style={{ animationDelay: '0s' }} />
+                  <span className="orb-ripple" style={{ animationDelay: '1.1s' }} />
+                  <span className="orb-ripple" style={{ animationDelay: '2.2s' }} />
                 </>
               )}
-            </div>
-
-            {/* Segmented FR / EN voice language selector */}
-            <div
-              role="group"
-              aria-label={copy.languageLabel}
-              className="glass inline-flex items-center rounded-full p-1"
-            >
-              <button
-                type="button"
-                onClick={() => handleInterviewLangChange('fr')}
-                aria-pressed={interviewLang === 'fr'}
-                className={`h-9 rounded-full px-3.5 text-xs font-medium transition-all duration-300 whitespace-nowrap shrink-0 cursor-pointer ${
-                  interviewLang === 'fr'
-                    ? 'bg-[#0B0B12] text-white'
-                    : 'text-[#5E5E63] hover:text-[#0B0B12]'
-                }`}
-              >
-                Français
-              </button>
-              <button
-                type="button"
-                onClick={() => handleInterviewLangChange('en')}
-                aria-pressed={interviewLang === 'en'}
-                className={`h-9 rounded-full px-3.5 text-xs font-medium transition-all duration-300 whitespace-nowrap shrink-0 cursor-pointer ${
-                  interviewLang === 'en'
-                    ? 'bg-[#0B0B12] text-white'
-                    : 'text-[#5E5E63] hover:text-[#0B0B12]'
-                }`}
-              >
-                English
-              </button>
-            </div>
+              <span className="orb-aura" />
+              <span className="orb-float">
+                <span
+                  className={`orb-body ${status === 'connecting' ? 'live-orb-waiting' : ''}`}
+                  style={{ transform: `scale(${orbScale})` }}
+                >
+                  <span className="orb-swirl" />
+                  <span className="orb-gloss" />
+                  <span className="orb-core">
+                    {status === 'connecting' ? (
+                      <Loader2 className="h-9 w-9 animate-spin" />
+                    ) : isModelSpeaking ? (
+                      <span className="orb-bars">
+                        {[0, 1, 2, 3, 4].map((i) => (
+                          <span
+                            key={i}
+                            className="orb-bar"
+                            style={{ animationDelay: `${i * 0.13}s` }}
+                          />
+                        ))}
+                      </span>
+                    ) : isMuted ? (
+                      <MicOff className="h-9 w-9" />
+                    ) : (
+                      <Mic className="h-9 w-9" />
+                    )}
+                  </span>
+                </span>
+              </span>
+            </span>
           </div>
+
+          <p
+            className="mt-1 text-center font-serif text-xl font-semibold text-[#0B0B12]"
+            aria-live="polite"
+          >
+            {statusText}
+          </p>
 
           {errorMessage && (
             <div className="animate-glass-in mt-4 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50/90 px-3.5 py-2.5 text-xs text-red-900">
@@ -694,64 +629,63 @@ export function LiveInterviewModal({
               <span>{errorMessage}</span>
             </div>
           )}
-        </div>
 
-        {/* Quick prompt triggers when connected */}
-        <div className="border-b border-[#0B0B12]/8 px-5 py-4 sm:px-6">
-          <p className="text-xs font-medium text-[#5E5E63]">
-            {copy.quickQuestionsLabel}{' '}
-            {status !== 'connected'
-              ? copy.quickQuestionsHintIdle
-              : copy.quickQuestionsHintLive}
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            {quickQuestions.map((q) => (
+          {/* Controls */}
+          <div className="mt-5 flex items-center justify-center gap-3">
+            {isLive || status === 'connecting' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsMuted((m) => !m)}
+                  disabled={!isLive || !streamRef.current}
+                  aria-label={isMuted ? copy.unmuteBtn : copy.muteBtn}
+                  title={isMuted ? copy.unmuteBtn : copy.muteBtn}
+                  className="btn-glass inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full text-[#0B0B12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {isMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-full border border-red-700 bg-red-700 px-5 text-sm font-medium text-white shadow-[0_10px_24px_-10px_rgba(185,28,28,0.6)] transition-all hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                >
+                  <PhoneOff className="h-4 w-4" />
+                  {copy.endBtn}
+                </button>
+              </>
+            ) : (
               <button
-                key={q}
                 type="button"
-                disabled={status !== 'connected'}
-                onClick={() => sendQuickQuestion(q)}
-                className="btn-glass rounded-full px-3.5 py-2 text-left text-xs text-[#0B0B12] disabled:opacity-45 disabled:hover:border-[#D4D4D8] disabled:hover:text-[#0B0B12] cursor-pointer disabled:cursor-not-allowed"
+                onClick={() => void startConversation(interviewLang)}
+                className="btn-primary inline-flex h-12 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8]"
               >
-                {q}
+                <Mic className="h-4 w-4" />
+                {copy.startBtn}
               </button>
-            ))}
+            )}
           </div>
         </div>
 
-        {/* Live Transcript Feed */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-          {transcripts.length === 0 ? (
-            <div className="py-6 text-center text-sm text-[#5E5E63]">
-              {copy.transcriptEmpty}
-            </div>
-          ) : (
-            <div className="space-y-4">
+        {/* Live transcript, only once someone has spoken */}
+        {transcripts.length > 0 && (
+          <div className="max-h-[32vh] flex-1 overflow-y-auto border-t border-[#0B0B12]/8 px-5 py-4 sm:px-6">
+            <div className="space-y-3">
               {transcripts.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="animate-glass-in rounded-2xl bg-white/60 px-4 py-3"
-                >
+                <div key={entry.id} className="animate-glass-in">
                   <p
-                    className={`text-xs font-medium ${
-                      entry.speaker === 'assistant'
-                        ? 'text-[#2340E8]'
-                        : 'text-[#5E5E63]'
+                    className={`text-[11px] font-semibold uppercase tracking-wide ${
+                      entry.speaker === 'assistant' ? 'text-[#2340E8]' : 'text-[#5E5E63]'
                     }`}
                   >
-                    {entry.speaker === 'assistant'
-                      ? copy.speakerAssistant
-                      : copy.speakerUser}
+                    {entry.speaker === 'assistant' ? copy.speakerAssistant : copy.speakerUser}
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#0B0B12]">
-                    {entry.text}
-                  </p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-[#0B0B12]">{entry.text}</p>
                 </div>
               ))}
               <div ref={transcriptEndRef} />
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

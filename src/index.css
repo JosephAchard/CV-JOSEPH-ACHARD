@@ -257,6 +257,10 @@
   display: grid;
   place-items: center;
   overflow: hidden;
+  /* keeps the round clipping while the orb scales (Safari/Chrome drop it otherwise) */
+  isolation: isolate;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  mask-image: radial-gradient(#fff, #fff);
   width: var(--orb);
   height: var(--orb);
   border-radius: 50%;
@@ -270,7 +274,8 @@
 }
 .orb-swirl {
   position: absolute;
-  inset: -25%;
+  inset: 0;
+  border-radius: 50%;
   background: conic-gradient(from 90deg, transparent 0deg, rgba(54, 194, 255, 0.55) 70deg, transparent 140deg, rgba(155, 107, 255, 0.5) 220deg, transparent 290deg);
   mix-blend-mode: screen;
   animation: orbSpin 7s linear infinite;
@@ -352,6 +357,17 @@
 }
 .voice-orb:active .orb-body {
   transform: scale(0.97);
+}
+
+/* the same orb, smaller, inside the live interview window */
+.live-orb {
+  --orb: 150px;
+}
+.live-orb .orb-body {
+  transition: transform 0.14s ease-out;
+}
+.live-orb .orb-body.live-orb-waiting {
+  opacity: 0.85;
 }
 
 @keyframes orbSpin {
