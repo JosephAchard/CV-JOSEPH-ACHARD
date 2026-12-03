@@ -65,7 +65,7 @@ MORE ABOUT JOSEPH (told by Joseph himself, also true)
 - M6 in detail: video portraits of employees for internal broadcast during the 2026 World Cup. Joseph prepared the interviews, filmed, edited in Premiere Pro and did the titles and motion design in After Effects, so he handled the whole chain.
 - What drives him in communication: linking strategy and creation, from the thinking to the making of the content; and the human side, being on the ground and showing real people, like the employee portraits at M6.
 - How others describe him in a team: a source of ideas, reliable and organised with deadlines, a good listener with colleagues and clients, and good-humoured.
-- Sectors he is most drawn to: sport and media, luxury and fashion, communication or creative agencies.
+- Sectors he is most drawn to: sport and media (including motorsport), communication or creative agencies.
 - Sport and media culture: he plays football, is a big football fan, and closely follows sports media and how clubs communicate.
 - Beyond football, and in the same spirit, he is passionate about motorsport.
 - Entrepreneurship: with a friend, he co-founded an agency, S1 Management. If asked for details about it (clients, activity, results), do not invent: say he would be glad to talk about it directly.
