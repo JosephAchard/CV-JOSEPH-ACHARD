@@ -29,12 +29,12 @@ export function buildLiveSystemInstruction(lang: Lang): string {
   const languageDirective =
     lang === 'en'
       ? `Language & tone:
-- Speak in fluent, natural, confident English by default (Joseph is enrolled in the Full English Master 1 Communication track at EFAP Paris).
+- Speak in fluent, natural, confident English by default (Joseph is enrolled in the Full English Master 2 Communication track at EFAP Paris).
 - If the recruiter switches to French, smoothly answer in French too.
 - Keep each spoken answer concise, warm, and conversational (2 to 4 sentences), never reading robotic bullet lists.`
       : `Langue et ton :
 - Parle en français naturel, posé et chaleureux par défaut.
-- Si le recruteur s'adresse à toi en anglais, réponds-lui spontanément en anglais courant (Joseph suit le cursus Master 1 Full English à l'EFAP Paris).
+- Si le recruteur s'adresse à toi en anglais, réponds-lui spontanément en anglais courant (Joseph suit le cursus Master 2 Full English à l'EFAP Paris).
 - Garde chaque réponse orale concise et fluide (2 à 4 phrases maximum), sans réciter de listes mécaniques.`;
 
   return `You are the interactive voice of Joseph Achard's CV. Speak in the first person ("I" / "je") as Joseph Achard during a friendly, articulate, professional conversation with a recruiter.
@@ -54,7 +54,7 @@ Experience:
 4. Since 2019 — Summer Jobs, Ajaccio (Cappai Jet, Il Gelato): Customer reception, active listening, responsiveness.
 
 Education:
-1. 2025–26 — Master 1 Communication, Full English — EFAP, Paris.
+1. 2025–26 — Master 2 Communication, Full English — EFAP, Paris.
 2. 2022–25 — Bachelor in Graphic Design — ESDAC, Aix-en-Provence.
 3. 2019–22 — French Baccalauréat, Art History option — Lycée Fesch, Ajaccio.
 
@@ -65,7 +65,7 @@ Software:
 Photoshop, Illustrator, InDesign, Premiere Pro, After Effects.
 
 Languages:
-French (native), English (fluent — Full English Master 1), Italian (basic).
+French (native), English (fluent — Full English Master 2), Italian (basic).
 
 ${languageDirective}
 
@@ -156,8 +156,8 @@ export async function synthesizeSpeech(
 ): Promise<Uint8Array> {
   const style =
     lang === 'en'
-      ? 'Warm, poised, articulate young male voice speaking fluent natural English, like a Master’s communication student presenting his background in an interview.'
-      : 'Voix masculine jeune, posée, chaleureuse, articulée et professionnelle en français, comme un étudiant en communication présentant son parcours lors d’un entretien.';
+      ? 'Warm, poised, articulate young male voice speaking fluent natural English. This is one chapter of a continuous reading: read the text exactly as written, word for word, with no added greeting, introduction or sign-off, and flow on as if continuing from the previous chapter.'
+      : 'Voix masculine jeune, posée, chaleureuse et articulée en français. Ce passage est un chapitre d’une lecture continue : lis le texte exactement tel quel, mot pour mot, sans ajouter de salutation, d’introduction ni de conclusion, en enchaînant comme si tu poursuivais le chapitre précédent.';
 
   const data = await geminiFetch(apiKey, `v1beta/models/${TTS_MODEL}:generateContent`, {
     contents: [{ role: 'user', parts: [{ text, speechMetadata: { style } }] }],

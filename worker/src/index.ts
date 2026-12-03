@@ -81,7 +81,7 @@ export default {
         const tts = parseTtsRequest(body);
 
         // Cache synthesized clips at the edge so replays are instant and free.
-        const key = await sha256(`${tts.lang}:${tts.voice}:${tts.text}`);
+        const key = await sha256(`v2:${tts.lang}:${tts.voice}:${tts.text}`);
         const cacheKey = new Request(`https://tts-cache.internal/${key}`);
         const cache = caches.default;
         const cached = await cache.match(cacheKey);

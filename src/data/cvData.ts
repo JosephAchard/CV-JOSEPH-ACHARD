@@ -258,7 +258,7 @@ export const EDUCATION_BY_LOCALE: Record<Locale, EducationItem[]> = {
   fr: [
     {
       period: '2025–26',
-      degree: 'Master 1 Communication, Full English',
+      degree: 'Master 2 Communication, Full English',
       school: 'EFAP',
       location: 'Paris',
     },
@@ -278,7 +278,7 @@ export const EDUCATION_BY_LOCALE: Record<Locale, EducationItem[]> = {
   en: [
     {
       period: '2025–26',
-      degree: 'Master 1 in Communication, Full English Track',
+      degree: 'Master 2 in Communication, Full English Track',
       school: 'EFAP',
       location: 'Paris',
     },
@@ -388,7 +388,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       shortTitle: 'Présentation & profil',
       durationHint: '~18 s',
       speechText:
-        "Bonjour, je suis Joseph Achard. Designer graphique de formation et aujourd'hui étudiant en Master 1 Communication Full English à l'EFAP Paris, je relie la stratégie et la création, de l'identité visuelle au contenu vidéo. Basé dans le sixième arrondissement de Paris, je recherche actuellement une alternance ou un stage en communication et marketing.",
+        "Bonjour, je suis Joseph Achard. Designer graphique de formation et aujourd'hui étudiant en Master 2 Communication Full English à l'EFAP Paris, je relie la stratégie et la création, de l'identité visuelle au contenu vidéo. Basé dans le sixième arrondissement de Paris, je recherche actuellement une alternance ou un stage en communication et marketing.",
     },
     {
       id: 'experiences',
@@ -406,7 +406,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       shortTitle: 'Parcours académique & langues',
       durationHint: '~19 s',
       speechText:
-        "Sur le plan académique, je prépare en 2025 et 2026 un Master 1 Communication en cursus Full English à l'EFAP Paris. Auparavant, j'ai obtenu mon Bachelor Design graphique à l'ESDAC d'Aix-en-Provence, de 2022 à 2025, après un baccalauréat avec option Histoire de l'art au lycée Fesch d'Ajaccio. Je parle français, anglais couramment, et j'ai des notions d'italien.",
+        "Sur le plan académique, je prépare en 2025 et 2026 un Master 2 Communication en cursus Full English à l'EFAP Paris. Auparavant, j'ai obtenu mon Bachelor Design graphique à l'ESDAC d'Aix-en-Provence, de 2022 à 2025, après un baccalauréat avec option Histoire de l'art au lycée Fesch d'Ajaccio. Je parle français, anglais couramment, et j'ai des notions d'italien.",
     },
     {
       id: 'logiciels',
@@ -435,7 +435,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       shortTitle: 'Profile & introduction',
       durationHint: '~17 s',
       speechText:
-        "Hello, I'm Joseph Achard. Trained in graphic design and currently pursuing a Full English Master 1 in Communication at EFAP Paris, I bridge strategy and creative craft, from visual identity to video content. Based in the sixth arrondissement of Paris, I am currently looking for an apprenticeship or internship in communication and marketing.",
+        "Hello, I'm Joseph Achard. Trained in graphic design and currently pursuing a Full English Master 2 in Communication at EFAP Paris, I bridge strategy and creative craft, from visual identity to video content. Based in the sixth arrondissement of Paris, I am currently looking for an apprenticeship or internship in communication and marketing.",
     },
     {
       id: 'experiences',
@@ -453,7 +453,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       shortTitle: 'Academic background & languages',
       durationHint: '~18 s',
       speechText:
-        'Academically, I am completing a Full English Master 1 in Communication at EFAP Paris for 2025 to 2026. Previously, I earned my Bachelor in Graphic Design at ESDAC in Aix-en-Provence from 2022 to 2025, following a French Baccalauréat with an Art History specialization at Lycée Fesch in Ajaccio. I speak native French, fluent English, and basic Italian.',
+        'Academically, I am completing a Full English Master 2 in Communication at EFAP Paris for 2025 to 2026. Previously, I earned my Bachelor in Graphic Design at ESDAC in Aix-en-Provence from 2022 to 2025, following a French Baccalauréat with an Art History specialization at Lycée Fesch in Ajaccio. I speak native French, fluent English, and basic Italian.',
     },
     {
       id: 'logiciels',
@@ -497,7 +497,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     curriculumLabel: 'Curriculum Vitae',
     navAriaLabel: 'Navigation principale',
     heroKickerPresentation: 'Présentation',
-    heroKickerSchool: 'Master 1 EFAP Paris',
+    heroKickerSchool: 'Master 2 EFAP Paris',
     listenCv: 'Écouter mon CV',
     pauseReading: 'Mettre la lecture en pause',
     pauseShort: 'Mettre en pause',
@@ -586,7 +586,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     curriculumLabel: 'Curriculum Vitae',
     navAriaLabel: 'Primary navigation',
     heroKickerPresentation: 'Profile',
-    heroKickerSchool: 'Master 1 EFAP Paris',
+    heroKickerSchool: 'Master 2 EFAP Paris',
     listenCv: 'Listen to my CV',
     pauseReading: 'Pause playback',
     pauseShort: 'Pause',
