@@ -66,7 +66,9 @@ export interface UiCopy {
   pauseShort: string;
   liveInterview: string;
   askOutLoud: string;
-  floatingAsk: string;
+  orbTitle: string;
+  orbSubtitle: string;
+  orbBadge: string;
   vocalSummaryTitle: string;
   vocalSummarySubtitle: string;
   chaptersCount: string;
@@ -504,7 +506,9 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     pauseShort: 'Mettre en pause',
     liveInterview: 'Poser une question à voix haute',
     askOutLoud: 'Parler à mon CV',
-    floatingAsk: 'Me poser une question',
+    orbTitle: 'Posez-moi une question',
+    orbSubtitle: 'Je vous réponds à voix haute, en direct. Cliquez et parlez.',
+    orbBadge: 'En direct · FR / EN',
     vocalSummaryTitle: 'Écouter mon CV',
     vocalSummarySubtitle: 'Cinq chapitres lus à voix haute, environ 2 min.',
     chaptersCount: '5 chapitres',
@@ -594,7 +598,9 @@ export const UI_COPY: Record<Locale, UiCopy> = {
     pauseShort: 'Pause',
     liveInterview: 'Ask a question out loud',
     askOutLoud: 'Talk to my CV',
-    floatingAsk: 'Ask me a question',
+    orbTitle: 'Ask me a question',
+    orbSubtitle: 'I answer out loud, live. Click and talk.',
+    orbBadge: 'Live · FR / EN',
     vocalSummaryTitle: 'Listen to my CV',
     vocalSummarySubtitle: 'Five chapters read aloud, about 2 min.',
     chaptersCount: '5 chapters',

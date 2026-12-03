@@ -27,6 +27,7 @@ import {
 } from './data/cvData';
 import { AudioPlayerBar } from './components/AudioPlayerBar';
 import { LiveInterviewModal } from './components/LiveInterviewModal';
+import { VoiceOrb } from './components/VoiceOrb';
 import { VOICE_API_BASE } from './config';
 
 const PLAYBACK_RATES = [1, 1.15, 1.25] as const;
@@ -461,7 +462,7 @@ export default function App() {
   return (
     <div
       className={`min-h-screen overflow-x-clip bg-white text-[#0B0B12] ${
-        playerOpen ? 'pb-48' : 'pb-24'
+        playerOpen ? 'pb-32' : ''
       }`}
     >
       {/* Floating glass bar: content scrolls underneath it */}
@@ -519,7 +520,7 @@ export default function App() {
         {/* HERO: the name, as on the printed CV, beside the CV's voice */}
         <section
           id="presentation"
-          className="grid grid-cols-1 gap-12 pt-14 pb-16 sm:pt-20 lg:grid-cols-12 lg:gap-10 lg:pt-24 lg:pb-24"
+          className="grid grid-cols-1 gap-10 pt-14 pb-14 sm:pt-20 lg:grid-cols-12 lg:items-center lg:gap-10 lg:pt-16 lg:pb-16"
         >
           <div className="lg:col-span-7">
             <h1 className="font-serif text-[clamp(4.25rem,12vw,8.5rem)] leading-[0.86] tracking-[-0.035em]">
@@ -556,14 +557,6 @@ export default function App() {
               style={delay(680)}
               className="fade-up mt-9 flex flex-wrap items-center gap-3"
             >
-              <button
-                type="button"
-                onClick={handleOpenLiveModal}
-                className="btn-primary inline-flex h-12 items-center gap-2.5 rounded-full px-6 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer"
-              >
-                <Mic className="h-4 w-4" />
-                <span>{ui.liveInterview}</span>
-              </button>
               <a
                 href={profile.pdfUrl}
                 download="CV_Joseph_Achard.pdf"
@@ -575,80 +568,84 @@ export default function App() {
             </div>
           </div>
 
-          {/* The CV's voice: chapter list on glass, over a blue "sound" disc */}
-          <div style={delay(400)} className="fade-up relative lg:col-span-5 lg:pt-4">
-            <div
-              aria-hidden="true"
-              className={`sound-disc ${isPlaying ? 'is-playing' : ''}`}
+          {/* The centrepiece: talk to the CV */}
+          <div
+            style={delay(400)}
+            className="fade-up flex justify-center lg:col-span-5 lg:justify-end"
+          >
+            <VoiceOrb
+              title={ui.orbTitle}
+              subtitle={ui.orbSubtitle}
+              badge={ui.orbBadge}
+              onClick={handleOpenLiveModal}
             />
-            <div className="glass relative rounded-[30px] p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-4 px-1">
-                <div>
-                  <h2 className="font-serif text-xl font-semibold">
-                    {ui.vocalSummaryTitle}
-                  </h2>
-                  <p className="mt-1 text-[13px] text-[#5E5E63]">
-                    {ui.vocalSummarySubtitle}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleTogglePlay}
-                  aria-label={isPlaying ? ui.pauseReading : ui.listenCv}
-                  className="btn-primary inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer"
-                >
-                  {isLoadingAudio ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : isPlaying ? (
-                    <Pause className="h-5 w-5 fill-current" />
-                  ) : (
-                    <Play className="h-5 w-5 translate-x-[1px] fill-current" />
-                  )}
-                </button>
-              </div>
+          </div>
+        </section>
 
-              <ol className="mt-5 space-y-1">
-                {audioSections.map((sec, idx) => {
-                  const isCurrent = playerOpen && activeIndex === idx;
-                  const isCurrentPlaying = isCurrent && isPlaying;
-                  const isCurrentLoading = isCurrent && isLoadingAudio;
-                  return (
-                    <li key={sec.id}>
-                      <button
-                        type="button"
-                        onClick={() => handleSectionListenClick(sec.id)}
-                        aria-current={isCurrent ? 'true' : undefined}
-                        className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#2340E8] ${
-                          isCurrent
-                            ? 'bg-white text-[#2340E8] shadow-[0_1px_3px_rgba(11,11,18,0.1)]'
-                            : 'hover:bg-white/70'
-                        }`}
-                      >
-                        <span className="w-4 text-xs tabular-nums text-[#919194]">
-                          {idx + 1}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                          {sec.shortTitle}
-                        </span>
-                        <span className="flex w-10 shrink-0 justify-end text-xs tabular-nums text-[#5E5E63]">
-                          {isCurrentLoading ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2340E8]" />
-                          ) : isCurrentPlaying ? (
-                            <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
-                              <span className="audio-bar-1 h-full w-[2px] origin-bottom bg-[#2340E8]" />
-                              <span className="audio-bar-2 h-full w-[2px] origin-bottom bg-[#2340E8]" />
-                              <span className="audio-bar-3 h-full w-[2px] origin-bottom bg-[#2340E8]" />
-                            </span>
-                          ) : (
-                            sec.durationHint.replace('~', '')
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
+        {/* Listen to the CV: the five chapters, side by side on wide screens */}
+        <section aria-label={ui.vocalSummaryTitle} style={delay(700)} className="fade-up pb-12">
+          <div className="glass rounded-[30px] p-5 sm:p-6 lg:flex lg:items-center lg:gap-6">
+            <div className="flex items-center justify-between gap-4 px-1 lg:w-[15.5rem] lg:shrink-0">
+              <div>
+                <h2 className="font-serif text-xl font-semibold">{ui.vocalSummaryTitle}</h2>
+                <p className="mt-1 text-[13px] text-[#5E5E63]">{ui.vocalSummarySubtitle}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleTogglePlay}
+                aria-label={isPlaying ? ui.pauseReading : ui.listenCv}
+                className="btn-primary inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2340E8] cursor-pointer"
+              >
+                {isLoadingAudio ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : isPlaying ? (
+                  <Pause className="h-5 w-5 fill-current" />
+                ) : (
+                  <Play className="h-5 w-5 translate-x-[1px] fill-current" />
+                )}
+              </button>
             </div>
+
+            <ol className="mt-5 space-y-1 lg:mt-0 lg:grid lg:flex-1 lg:grid-cols-5 lg:gap-2 lg:space-y-0">
+              {audioSections.map((sec, idx) => {
+                const isCurrent = playerOpen && activeIndex === idx;
+                const isCurrentPlaying = isCurrent && isPlaying;
+                const isCurrentLoading = isCurrent && isLoadingAudio;
+                return (
+                  <li key={sec.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSectionListenClick(sec.id)}
+                      aria-current={isCurrent ? 'true' : undefined}
+                      className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#2340E8] lg:h-full lg:flex-col lg:items-start lg:gap-1.5 lg:py-3 ${
+                        isCurrent
+                          ? 'bg-white text-[#2340E8] shadow-[0_1px_3px_rgba(11,11,18,0.1)]'
+                          : 'hover:bg-white/70'
+                      }`}
+                    >
+                      <span className="w-4 text-xs tabular-nums text-[#919194]">{idx + 1}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium lg:w-full lg:flex-none">
+                        <span className="lg:hidden">{sec.shortTitle}</span>
+                        <span className="hidden lg:inline">{sec.label}</span>
+                      </span>
+                      <span className="flex w-10 shrink-0 justify-end text-xs tabular-nums text-[#5E5E63] lg:w-auto lg:justify-start">
+                        {isCurrentLoading ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#2340E8]" />
+                        ) : isCurrentPlaying ? (
+                          <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
+                            <span className="audio-bar-1 h-full w-[2px] origin-bottom bg-[#2340E8]" />
+                            <span className="audio-bar-2 h-full w-[2px] origin-bottom bg-[#2340E8]" />
+                            <span className="audio-bar-3 h-full w-[2px] origin-bottom bg-[#2340E8]" />
+                          </span>
+                        ) : (
+                          sec.durationHint.replace('~', '')
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </section>
 
@@ -901,27 +898,6 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Floating "ask me" button: always within reach, lifted above the audio player */}
-      {!liveModalOpen && (
-        <div
-          className={`fixed right-3 z-30 transition-[bottom] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:right-6 ${
-            playerOpen ? 'bottom-[98px] sm:bottom-[112px]' : 'bottom-4 sm:bottom-6'
-          }`}
-        >
-          <div className="animate-glass-in mic-ping rounded-full">
-            <button
-              type="button"
-              onClick={handleOpenLiveModal}
-              className="btn-primary inline-flex h-14 cursor-pointer items-center gap-2.5 rounded-full pl-2 pr-5 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2340E8]"
-            >
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-white/20 ring-1 ring-white/30">
-                <Mic className="h-[18px] w-[18px]" aria-hidden="true" />
-              </span>
-              {ui.floatingAsk}
-            </button>
-          </div>
-        </div>
-      )}
 
       <AudioPlayerBar
         locale={locale}

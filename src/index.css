@@ -119,28 +119,6 @@
   }
 }
 
-/* Blue "sound" disc behind the chapter panel: it is what the glass refracts,
-   and it breathes only while the CV is being read aloud */
-.sound-disc {
-  position: absolute;
-  z-index: 0;
-  width: 78%;
-  aspect-ratio: 1;
-  top: -6%;
-  right: -10%;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 35% 35%, #6F84F6 0%, #2340E8 45%, #1A2FC0 70%, transparent 71%);
-  opacity: 0.9;
-  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.sound-disc.is-playing {
-  animation: breathe 2.4s ease-in-out infinite;
-}
-@keyframes breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
-}
-
 @keyframes glassIn {
   from { opacity: 0; transform: translateY(16px) scale(0.97); }
   to { opacity: 1; transform: none; }
@@ -212,18 +190,190 @@
   animation: barPulse 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.3s infinite;
 }
 
-/* Halo that pulses around the floating "ask me" button */
-.mic-ping {
-  animation: micPing 2.6s cubic-bezier(0.16, 1, 0.3, 1) 1.2s infinite;
+/* ---------- Voice orb: the landing page's centrepiece ---------- */
+.voice-orb {
+  --orb: clamp(210px, 62vw, 290px);
 }
-@keyframes micPing {
-  0% {
-    box-shadow: 0 0 0 0 rgba(35, 64, 232, 0.42);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 18px rgba(35, 64, 232, 0);
-  }
+.orb-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--orb) * 1.42);
+  height: calc(var(--orb) * 1.42);
+}
+.orb-stage > * {
+  grid-area: 1 / 1;
+}
+
+/* sound waves leaving the orb */
+.orb-ripple {
+  width: var(--orb);
+  height: var(--orb);
+  border-radius: 9999px;
+  border: 2px solid rgba(35, 64, 232, 0.35);
+  animation: orbRipple 3.3s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+@keyframes orbRipple {
+  0% { transform: scale(0.92); opacity: 0.9; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+/* small dots orbiting around */
+.orb-orbit {
+  position: relative;
+  width: calc(var(--orb) * 1.22);
+  height: calc(var(--orb) * 1.22);
+  border-radius: 9999px;
+  border: 1px dashed rgba(35, 64, 232, 0.18);
+  animation: orbSpin 14s linear infinite;
+}
+.orb-satellite {
+  position: absolute;
+  border-radius: 9999px;
+  background: #2340E8;
+  box-shadow: 0 0 12px rgba(35, 64, 232, 0.6);
+}
+.orb-satellite-1 { width: 12px; height: 12px; top: -6px; left: calc(50% - 6px); }
+.orb-satellite-2 { width: 8px; height: 8px; bottom: 12%; right: 4%; background: #6F84F6; }
+.orb-satellite-3 { width: 6px; height: 6px; bottom: 18%; left: 2%; background: #9AA8FA; }
+
+/* soft coloured glow behind the sphere */
+.orb-aura {
+  width: calc(var(--orb) * 1.05);
+  height: calc(var(--orb) * 1.05);
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, #2340E8, #7B8CFF, #36C2FF, #2340E8, #9B6BFF, #2340E8);
+  filter: blur(28px);
+  opacity: 0.55;
+  animation: orbSpin 9s linear infinite reverse;
+}
+
+/* the sphere: floats, morphs, swirls */
+.orb-float {
+  animation: orbFloat 6s ease-in-out infinite;
+}
+.orb-body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: var(--orb);
+  height: var(--orb);
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #8C9CFF 0%, #4C64F3 30%, #2340E8 58%, #1325B0 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -18px 40px rgba(8, 20, 120, 0.45),
+    0 30px 60px -20px rgba(35, 64, 232, 0.65);
+  animation: orbMorph 9s ease-in-out infinite;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.orb-swirl {
+  position: absolute;
+  inset: -25%;
+  background: conic-gradient(from 90deg, transparent 0deg, rgba(54, 194, 255, 0.55) 70deg, transparent 140deg, rgba(155, 107, 255, 0.5) 220deg, transparent 290deg);
+  mix-blend-mode: screen;
+  animation: orbSpin 7s linear infinite;
+}
+.orb-gloss {
+  position: absolute;
+  top: 9%;
+  left: 18%;
+  width: 46%;
+  height: 26%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  filter: blur(2px);
+  transform: rotate(-18deg);
+}
+.orb-core {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: #fff;
+  filter: drop-shadow(0 2px 6px rgba(8, 20, 120, 0.4));
+}
+.orb-bars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+}
+.orb-bar {
+  width: 6px;
+  height: 100%;
+  border-radius: 9999px;
+  background: #fff;
+  transform-origin: center;
+  animation: orbBar 1.1s ease-in-out infinite;
+}
+
+/* "En direct" badge pinned to the orb */
+.orb-badge {
+  align-self: end;
+  margin-bottom: calc(var(--orb) * 0.12);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #0B0B12;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px) saturate(1.6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 8px 24px -10px rgba(11, 11, 18, 0.35);
+}
+.orb-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #19C37D;
+  animation: orbLive 1.4s ease-in-out infinite;
+}
+
+/* hover / focus: the orb leans in and talks faster */
+.voice-orb:hover .orb-body,
+.voice-orb:focus-visible .orb-body {
+  transform: scale(1.06);
+}
+.voice-orb:hover .orb-bar,
+.voice-orb:focus-visible .orb-bar {
+  animation-duration: 0.6s;
+}
+.voice-orb:focus-visible .orb-body {
+  outline: 3px solid #2340E8;
+  outline-offset: 10px;
+}
+.voice-orb:active .orb-body {
+  transform: scale(0.97);
+}
+
+@keyframes orbSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes orbFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes orbMorph {
+  0%, 100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+  25% { border-radius: 56% 44% 52% 48% / 46% 54% 46% 54%; }
+  50% { border-radius: 46% 54% 44% 56% / 55% 45% 55% 45%; }
+  75% { border-radius: 53% 47% 57% 43% / 48% 56% 44% 52%; }
+}
+@keyframes orbBar {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+@keyframes orbLive {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(25, 195, 125, 0.55); }
+  50% { opacity: 0.55; box-shadow: 0 0 0 6px rgba(25, 195, 125, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -236,11 +386,23 @@
     animation: none;
     transform: scaleY(0.7);
   }
-  .sound-disc,
-  .mic-ping,
   .animate-glass-in,
-  .animate-fade-in {
+  .animate-fade-in,
+  .orb-ripple,
+  .orb-orbit,
+  .orb-aura,
+  .orb-float,
+  .orb-body,
+  .orb-swirl,
+  .orb-live-dot {
     animation: none;
+  }
+  .orb-ripple {
+    opacity: 0;
+  }
+  .orb-bar {
+    animation: none;
+    transform: scaleY(0.6);
   }
   .fade-up {
     opacity: 1;
