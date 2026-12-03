@@ -386,7 +386,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '01',
       label: 'Présentation',
       shortTitle: 'Présentation & profil',
-      durationHint: '~18 s',
+      durationHint: '~19 s',
       speechText:
         "Bonjour, je suis Joseph Achard. Designer graphique de formation et aujourd'hui étudiant en Master 2 Communication Full English à l'EFAP Paris, je relie la stratégie et la création, de l'identité visuelle au contenu vidéo. Basé dans le sixième arrondissement de Paris, je recherche actuellement une alternance ou un stage en communication et marketing.",
     },
@@ -395,7 +395,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '02',
       label: 'Expériences',
       shortTitle: 'Expériences professionnelles',
-      durationHint: '~26 s',
+      durationHint: '~38 s',
       speechText:
         "Côté expériences professionnelles, j'ai collaboré en 2026 avec M6 en communication interne, en réalisant des portraits de collaborateurs pendant la Coupe du monde 2026. En 2025, lors de mon stage en création graphique chez Campus Plex, j'ai conçu des visuels GoodBarber pour de nouveaux secteurs en veillant à l'adaptation des identités graphiques et à la cohérence des interfaces. Entre 2023 et 2024, chez Ibento à Ajaccio, j'ai produit des supports print et digital au rythme d'une structure créative. Et dès 2019, mes jobs d'été chez Cappai Jet et Il Gelato ont forgé mon sens de l'accueil client, de l'écoute et de la réactivité.",
     },
@@ -404,7 +404,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '03',
       label: 'Formation',
       shortTitle: 'Parcours académique & langues',
-      durationHint: '~19 s',
+      durationHint: '~23 s',
       speechText:
         "Sur le plan académique, je prépare en 2026 et 2027 un Master 2 Communication en cursus Full English à l'EFAP Paris. Auparavant, j'ai obtenu mon Bachelor Design graphique à l'ESDAC d'Aix-en-Provence, de 2022 à 2025, après un baccalauréat avec option Histoire de l'art au lycée Fesch d'Ajaccio. Je parle français, anglais couramment, et j'ai des notions d'italien.",
     },
