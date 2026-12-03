@@ -156,7 +156,7 @@ export const CV_PROFILE_BY_LOCALE: Record<Locale, ProfileCopy> = {
     headlineLead:
       "Designer graphique de formation, étudiant en communication : je relie la stratégie et la création, de l'identité visuelle au contenu vidéo.",
     objective:
-      'Recherche une alternance ou un stage en communication / marketing.',
+      'Recherche un stage de 4 à 6 mois en communication / marketing, dès mars 2027.',
     motto: '« Curieux, rigoureux, engagé. »',
     location: 'Paris 6e',
     country: 'France',
@@ -169,7 +169,7 @@ export const CV_PROFILE_BY_LOCALE: Record<Locale, ProfileCopy> = {
     headlineLead:
       'Trained in graphic design, studying communication: I bridge strategy and creative craft, from visual identity to video content.',
     objective:
-      'Looking for an apprenticeship or internship in communication / marketing.',
+      'Looking for a 4 to 6-month internship in communication / marketing, from March 2027.',
     motto: '“Curious, rigorous, committed.”',
     location: 'Paris 6th',
     country: 'France',
@@ -386,9 +386,9 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '01',
       label: 'Présentation',
       shortTitle: 'Présentation & profil',
-      durationHint: '~22 s',
+      durationHint: '~24 s',
       speechText:
-        "Bonjour, je suis Joseph Achard. Designer graphique de formation et aujourd'hui étudiant en Master 2 Communication Full English à l'EFAP Paris, je relie la stratégie et la création, de l'identité visuelle au contenu vidéo. Basé dans le sixième arrondissement de Paris, je recherche actuellement une alternance ou un stage en communication et marketing.",
+        "Bonjour, je suis Joseph Achard. Designer graphique de formation et aujourd'hui étudiant en Master 2 Communication Full English à l'EFAP Paris, je relie la stratégie et la création, de l'identité visuelle au contenu vidéo. Basé dans le sixième arrondissement de Paris, je recherche un stage de quatre à six mois en communication et marketing, à partir de mars 2027.",
     },
     {
       id: 'experiences',
@@ -422,9 +422,9 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '05',
       label: 'Contact',
       shortTitle: 'Me contacter',
-      durationHint: '~19 s',
+      durationHint: '~18 s',
       speechText:
-        "Curieux, rigoureux et engagé, je serais ravi d'échanger avec vous autour d'une opportunité d'alternance ou de stage en communication ou en marketing. Vous pouvez m'écrire à joseph point achard arobase icloud point com, ou me joindre au 07 87 71 12 30. À très bientôt !",
+        "Curieux, rigoureux et engagé, je serais ravi d'échanger avec vous autour d'un stage en communication ou en marketing. Vous pouvez m'écrire à joseph point achard arobase icloud point com, ou me joindre au 07 87 71 12 30. À très bientôt !",
     },
   ],
   en: [
@@ -433,9 +433,9 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '01',
       label: 'About',
       shortTitle: 'Profile & introduction',
-      durationHint: '~19 s',
+      durationHint: '~22 s',
       speechText:
-        "Hello, I'm Joseph Achard. Trained in graphic design and currently pursuing a Full English Master 2 in Communication at EFAP Paris, I bridge strategy and creative craft, from visual identity to video content. Based in the sixth arrondissement of Paris, I am currently looking for an apprenticeship or internship in communication and marketing.",
+        "Hello, I'm Joseph Achard. Trained in graphic design and currently pursuing a Full English Master 2 in Communication at EFAP Paris, I bridge strategy and creative craft, from visual identity to video content. Based in the sixth arrondissement of Paris, I am looking for a four to six-month internship in communication and marketing, starting in March 2027.",
     },
     {
       id: 'experiences',
@@ -469,9 +469,9 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '05',
       label: 'Contact',
       shortTitle: 'Get in touch',
-      durationHint: '~17 s',
+      durationHint: '~15 s',
       speechText:
-        'Curious, rigorous, and committed, I would be delighted to discuss an apprenticeship or internship opportunity in communication or marketing. You can reach me by email at joseph dot achard at icloud dot com, or by phone at plus 33 7 87 71 12 30. Speak soon!',
+        'Curious, rigorous, and committed, I would be delighted to discuss an internship in communication or marketing. You can reach me by email at joseph dot achard at icloud dot com, or by phone at plus 33 7 87 71 12 30. Speak soon!',
     },
   ],
 };
@@ -481,13 +481,13 @@ export const LIVE_QUICK_QUESTIONS_BY_LOCALE: Record<Locale, string[]> = {
     'Parle-moi de ton expérience chez M6',
     'Quels logiciels maîtrises-tu le mieux ?',
     'Pourquoi ce lien entre design graphique et communication ?',
-    'Quel type de stage ou alternance recherches-tu ?',
+    'Quel stage recherches-tu ?',
   ],
   en: [
     'Tell me about your experience at M6',
     'Which Adobe tools are your strongest?',
     'How does your graphic design background support communication?',
-    'What kind of internship or apprenticeship are you looking for?',
+    'What kind of internship are you looking for?',
   ],
 };
 
@@ -522,7 +522,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       'Suite Adobe Creative Cloud · Identité visuelle, édition print, montage vidéo et motion design.',
     sectionContact: 'Contact',
     contactBody:
-      'Je cherche une alternance ou un stage en communication / marketing à Paris. Écrivez-moi, appelez-moi, ou posez-moi vos questions à voix haute : mon CV vous répond.',
+      'Je cherche un stage de 4 à 6 mois en communication / marketing à Paris, dès mars 2027. Écrivez-moi, appelez-moi, ou posez-moi vos questions à voix haute : mon CV vous répond.',
     sendEmail: 'Envoyer un e-mail',
     emailLabel: 'E-mail',
     phoneLabel: 'Téléphone',
@@ -611,7 +611,7 @@ export const UI_COPY: Record<Locale, UiCopy> = {
       'Adobe Creative Cloud · Visual identity, editorial print, video editing, and motion design.',
     sectionContact: 'Contact',
     contactBody:
-      'I am looking for an apprenticeship or internship in communication / marketing in Paris. Email me, call me, or ask your questions out loud: my CV answers.',
+      'I am looking for a 4 to 6-month internship in communication / marketing in Paris, from March 2027. Email me, call me, or ask your questions out loud: my CV answers.',
     sendEmail: 'Send an email',
     emailLabel: 'Email',
     phoneLabel: 'Phone',
