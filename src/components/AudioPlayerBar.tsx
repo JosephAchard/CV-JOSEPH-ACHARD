@@ -8,6 +8,7 @@ import {
   X,
   RotateCcw,
 } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { UI_COPY, type AudioSection, type Locale } from '../data/cvData';
 
 interface AudioPlayerBarProps {
@@ -19,6 +20,8 @@ interface AudioPlayerBarProps {
   isLoading: boolean;
   currentTime: number;
   duration: number;
+  /** The playing element, read every animation frame so the bar glides instead of ticking. */
+  audio: HTMLAudioElement | null;
   playbackRate: number;
   error: string | null;
   onTogglePlay: () => void;
@@ -46,6 +49,7 @@ export function AudioPlayerBar({
   isLoading,
   currentTime,
   duration,
+  audio,
   playbackRate,
   error,
   onTogglePlay,
@@ -56,6 +60,22 @@ export function AudioPlayerBar({
   onRetry,
   onClose,
 }: AudioPlayerBarProps) {
+  const fillRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen || !isPlaying || !audio) return;
+    let frame = 0;
+    const tick = () => {
+      const fill = fillRef.current;
+      if (fill && audio.duration > 0) {
+        fill.style.width = `${Math.min(100, (audio.currentTime / audio.duration) * 100)}%`;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen, isPlaying, audio]);
+
   if (!isOpen) return null;
 
   const copy = UI_COPY[locale].player;
@@ -72,7 +92,8 @@ export function AudioPlayerBar({
       {/* Interactive top hairline progress bar for effortless scrubbing on mobile & desktop */}
       <div className="relative h-1 w-full bg-[#0B0B12]/8">
         <div
-          className="h-full rounded-r-full bg-gradient-to-r from-[#6F84F6] to-[#2340E8] transition-[width] duration-150 ease-out"
+          ref={fillRef}
+          className="h-full rounded-r-full bg-gradient-to-r from-[#6F84F6] to-[#2340E8]"
           style={{ width: `${progress}%` }}
         />
         <input

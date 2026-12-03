@@ -21,6 +21,7 @@ import {
   SKILLS_BY_LOCALE,
   SOFTWARE_TOOLS_BY_LOCALE,
   UI_COPY,
+  type AudioSection,
   type Locale,
   type SectionId,
 } from './data/cvData';
@@ -32,6 +33,19 @@ const PLAYBACK_RATES = [1, 1.15, 1.25] as const;
 
 /** Inline style setting the --d delay used by the hero load sequence */
 const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties;
+
+/** File name of a pre-recorded chapter in public/audio, e.g. `fr-experiences-1a2b3c4d5e.m4a`. */
+async function audioFileName(locale: Locale, section: AudioSection): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(section.speechText)
+  );
+  const hex = [...new Uint8Array(digest)]
+    .slice(0, 5)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `${locale}-${section.id}-${hex}.m4a`;
+}
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>('fr');
@@ -98,6 +112,21 @@ export default function App() {
       if (inFlight) return inFlight;
 
       const promise = (async () => {
+        // Pre-recorded, checked clips ship with the site; their name carries a hash of the
+        // text, so an edited chapter never plays a stale recording.
+        try {
+          const staticRes = await fetch(
+            `${import.meta.env.BASE_URL}audio/${await audioFileName(targetLocale, section)}`
+          );
+          if (staticRes.ok && staticRes.headers.get('content-type')?.startsWith('audio/')) {
+            const url = URL.createObjectURL(await staticRes.blob());
+            blobCacheRef.current.set(cacheKey, url);
+            return url;
+          }
+        } catch {
+          // Fall through to live synthesis
+        }
+
         const res = await fetch(`${VOICE_API_BASE}/tts`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -881,6 +910,7 @@ export default function App() {
         isLoading={isLoadingAudio}
         currentTime={currentTime}
         duration={duration}
+        audio={audioRef.current}
         playbackRate={playbackRate}
         error={audioError}
         onTogglePlay={handleTogglePlay}
