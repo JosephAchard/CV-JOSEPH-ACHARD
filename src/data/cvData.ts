@@ -257,7 +257,7 @@ export const EXPERIENCES_BY_LOCALE: Record<Locale, ExperienceItem[]> = {
 export const EDUCATION_BY_LOCALE: Record<Locale, EducationItem[]> = {
   fr: [
     {
-      period: '2025–26',
+      period: '2026–27',
       degree: 'Master 2 Communication, Full English',
       school: 'EFAP',
       location: 'Paris',
@@ -277,7 +277,7 @@ export const EDUCATION_BY_LOCALE: Record<Locale, EducationItem[]> = {
   ],
   en: [
     {
-      period: '2025–26',
+      period: '2026–27',
       degree: 'Master 2 in Communication, Full English Track',
       school: 'EFAP',
       location: 'Paris',
@@ -406,7 +406,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       shortTitle: 'Parcours académique & langues',
       durationHint: '~19 s',
       speechText:
-        "Sur le plan académique, je prépare en 2025 et 2026 un Master 2 Communication en cursus Full English à l'EFAP Paris. Auparavant, j'ai obtenu mon Bachelor Design graphique à l'ESDAC d'Aix-en-Provence, de 2022 à 2025, après un baccalauréat avec option Histoire de l'art au lycée Fesch d'Ajaccio. Je parle français, anglais couramment, et j'ai des notions d'italien.",
+        "Sur le plan académique, je prépare en 2026 et 2027 un Master 2 Communication en cursus Full English à l'EFAP Paris. Auparavant, j'ai obtenu mon Bachelor Design graphique à l'ESDAC d'Aix-en-Provence, de 2022 à 2025, après un baccalauréat avec option Histoire de l'art au lycée Fesch d'Ajaccio. Je parle français, anglais couramment, et j'ai des notions d'italien.",
     },
     {
       id: 'logiciels',
@@ -453,7 +453,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       shortTitle: 'Academic background & languages',
       durationHint: '~18 s',
       speechText:
-        'Academically, I am completing a Full English Master 2 in Communication at EFAP Paris for 2025 to 2026. Previously, I earned my Bachelor in Graphic Design at ESDAC in Aix-en-Provence from 2022 to 2025, following a French Baccalauréat with an Art History specialization at Lycée Fesch in Ajaccio. I speak native French, fluent English, and basic Italian.',
+        'Academically, I am completing a Full English Master 2 in Communication at EFAP Paris for 2026 to 2027. Previously, I earned my Bachelor in Graphic Design at ESDAC in Aix-en-Provence from 2022 to 2025, following a French Baccalauréat with an Art History specialization at Lycée Fesch in Ajaccio. I speak native French, fluent English, and basic Italian.',
     },
     {
       id: 'logiciels',

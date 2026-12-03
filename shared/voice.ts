@@ -54,7 +54,7 @@ Experience:
 4. Since 2019 — Summer Jobs, Ajaccio (Cappai Jet, Il Gelato): Customer reception, active listening, responsiveness.
 
 Education:
-1. 2025–26 — Master 2 Communication, Full English — EFAP, Paris.
+1. 2026–27 — Master 2 Communication, Full English — EFAP, Paris.
 2. 2022–25 — Bachelor in Graphic Design — ESDAC, Aix-en-Provence.
 3. 2019–22 — French Baccalauréat, Art History option — Lycée Fesch, Ajaccio.
 
