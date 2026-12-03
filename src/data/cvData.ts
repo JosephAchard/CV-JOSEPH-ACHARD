@@ -413,7 +413,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '04',
       label: 'Savoir-faire',
       shortTitle: 'Suite Adobe & savoir-faire',
-      durationHint: '~24 s',
+      durationHint: '~25 s',
       speechText:
         "Pour donner vie aux projets, je maîtrise au quotidien cinq logiciels clés de la suite Adobe : Photoshop pour la retouche et l'image, Illustrator pour l'identité vectorielle, InDesign pour l'édition print, ainsi que Premiere Pro et After Effects pour le montage vidéo et le motion design. J'associe ces outils à une solide culture sport et médias, au marketing digital et au travail éditorial visuel.",
     },
@@ -433,7 +433,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '01',
       label: 'About',
       shortTitle: 'Profile & introduction',
-      durationHint: '~20 s',
+      durationHint: '~19 s',
       speechText:
         "Hello, I'm Joseph Achard. Trained in graphic design and currently pursuing a Full English Master 2 in Communication at EFAP Paris, I bridge strategy and creative craft, from visual identity to video content. Based in the sixth arrondissement of Paris, I am currently looking for an apprenticeship or internship in communication and marketing.",
     },
@@ -442,7 +442,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '02',
       label: 'Experience',
       shortTitle: 'Work experience',
-      durationHint: '~39 s',
+      durationHint: '~37 s',
       speechText:
         'On the professional side, in 2026 I worked with M6 Group in internal communication, producing employee portraits during the 2026 World Cup. In 2025, during my graphic design internship at Campus Plex, I designed GoodBarber visuals for new verticals while ensuring brand identity adaptation and interface consistency. From 2023 to 2024 at Ibento in Ajaccio, I created print and digital assets within a creative studio. And since 2019, summer roles at Cappai Jet and Il Gelato sharpened my customer service, listening, and responsiveness.',
     },
@@ -460,7 +460,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '04',
       label: 'Skills',
       shortTitle: 'Adobe Suite & skills',
-      durationHint: '~24 s',
+      durationHint: '~22 s',
       speechText:
         'To bring concepts to life, I work daily with five core Adobe Creative Cloud tools: Photoshop for retouching and art direction, Illustrator for vector identity, InDesign for print and editorial layouts, and Premiere Pro alongside After Effects for video editing and motion design. I pair these tools with digital marketing, visual storytelling, and a strong sports and media culture.',
     },
@@ -469,7 +469,7 @@ export const AUDIO_SECTIONS_BY_LOCALE: Record<Locale, AudioSection[]> = {
       index: '05',
       label: 'Contact',
       shortTitle: 'Get in touch',
-      durationHint: '~18 s',
+      durationHint: '~17 s',
       speechText:
         'Curious, rigorous, and committed, I would be delighted to discuss an apprenticeship or internship opportunity in communication or marketing. You can reach me by email at joseph dot achard at icloud dot com, or by phone at plus 33 7 87 71 12 30. Speak soon!',
     },
