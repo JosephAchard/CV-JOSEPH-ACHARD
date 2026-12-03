@@ -212,6 +212,20 @@
   animation: barPulse 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.3s infinite;
 }
 
+/* Halo that pulses around the floating "ask me" button */
+.mic-ping {
+  animation: micPing 2.6s cubic-bezier(0.16, 1, 0.3, 1) 1.2s infinite;
+}
+@keyframes micPing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(35, 64, 232, 0.42);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 18px rgba(35, 64, 232, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -223,6 +237,7 @@
     transform: scaleY(0.7);
   }
   .sound-disc,
+  .mic-ping,
   .animate-glass-in,
   .animate-fade-in {
     animation: none;

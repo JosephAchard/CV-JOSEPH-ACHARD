@@ -461,7 +461,7 @@ export default function App() {
   return (
     <div
       className={`min-h-screen overflow-x-clip bg-white text-[#0B0B12] ${
-        playerOpen ? 'pb-32' : ''
+        playerOpen ? 'pb-48' : 'pb-24'
       }`}
     >
       {/* Floating glass bar: content scrolls underneath it */}
@@ -900,6 +900,28 @@ export default function App() {
           </a>
         </div>
       </footer>
+
+      {/* Floating "ask me" button: always within reach, lifted above the audio player */}
+      {!liveModalOpen && (
+        <div
+          className={`fixed right-3 z-30 transition-[bottom] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:right-6 ${
+            playerOpen ? 'bottom-[98px] sm:bottom-[112px]' : 'bottom-4 sm:bottom-6'
+          }`}
+        >
+          <div className="animate-glass-in mic-ping rounded-full">
+            <button
+              type="button"
+              onClick={handleOpenLiveModal}
+              className="btn-primary inline-flex h-14 cursor-pointer items-center gap-2.5 rounded-full pl-2 pr-5 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2340E8]"
+            >
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-white/20 ring-1 ring-white/30">
+                <Mic className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              {ui.floatingAsk}
+            </button>
+          </div>
+        </div>
+      )}
 
       <AudioPlayerBar
         locale={locale}
