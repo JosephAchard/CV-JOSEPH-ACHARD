@@ -520,9 +520,10 @@ export default function App() {
         {/* HERO: the name, as on the printed CV, beside the CV's voice */}
         <section
           id="presentation"
-          className="grid grid-cols-1 gap-10 pt-14 pb-14 sm:pt-20 lg:grid-cols-12 lg:items-center lg:gap-10 lg:pt-16 lg:pb-16"
+          className="grid grid-cols-1 gap-8 pt-14 pb-14 sm:pt-20 lg:grid-cols-12 lg:items-center lg:gap-x-10 lg:gap-y-0 lg:pt-16 lg:pb-16"
         >
-          <div className="lg:col-span-7">
+          {/* On phones: name, then the orb, then the text. On desktop the orb sits on the right. */}
+          <div className="lg:col-span-7 lg:row-start-1 lg:self-end">
             <h1 className="font-serif text-[clamp(4.25rem,12vw,8.5rem)] leading-[0.86] tracking-[-0.035em]">
               <span className="line-mask">
                 <span className="font-light" style={delay(80)}>
@@ -538,10 +539,24 @@ export default function App() {
                 </span>
               </span>
             </h1>
+          </div>
 
+          {/* The centrepiece: talk to the CV */}
+          <div
+            style={delay(400)}
+            className="fade-up flex justify-center lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:justify-end"
+          >
+            <VoiceOrb
+              title={ui.orbTitle}
+              subtitle={ui.orbSubtitle}
+              badge={ui.orbBadge}
+              onClick={handleOpenLiveModal}
+            />
+          </div>
+          <div className="lg:col-span-7 lg:row-start-2 lg:self-start lg:pt-9">
             <p
               style={delay(450)}
-              className="fade-up mt-9 max-w-[30ch] font-serif text-[1.375rem] font-light leading-[1.45] sm:text-[1.625rem]"
+              className="fade-up max-w-[30ch] font-serif text-[1.375rem] font-light leading-[1.45] sm:text-[1.625rem]"
             >
               {profile.headlineLead}
             </p>
@@ -566,19 +581,6 @@ export default function App() {
                 <span>{ui.downloadPdf}</span>
               </a>
             </div>
-          </div>
-
-          {/* The centrepiece: talk to the CV */}
-          <div
-            style={delay(400)}
-            className="fade-up flex justify-center lg:col-span-5 lg:justify-end"
-          >
-            <VoiceOrb
-              title={ui.orbTitle}
-              subtitle={ui.orbSubtitle}
-              badge={ui.orbBadge}
-              onClick={handleOpenLiveModal}
-            />
           </div>
         </section>
 
